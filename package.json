@@ -1,0 +1,26 @@
+{
+  "name": "utarsim",
+  "version": "0.1.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "map": "node scripts/build-map.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tanjbmath/utarsim.git"
+  },
+  "type": "module",
+  "homepage": "https://github.com/tanjbmath/utarsim#readme",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "geotiff": "^3.0.5",
+    "vite": "^8.4.0"
+  },
+  "private": true
+}
