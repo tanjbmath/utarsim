@@ -15,6 +15,68 @@
 - Support different long-term strategies and visibly different universities emerging from the same starting campus.
 - Prioritise intuitive, enjoyable university management with meaningful choices and manageable complexity. Use policy-level decisions, sensible defaults, summaries, and optional detail to avoid excessive individual micromanagement.
 
+## Primary gameplay objective and economic growth loop
+
+- The central objective of UTARSim is to attract students to enrol at UTAR, earn sustainable university revenue, reinvest in facilities, research, and staff welfare, improve the quality and reputation of the institution, and ultimately develop UTAR into a prestigious world-class university. This objective takes precedence over treating construction or cash accumulation as ends in themselves.
+- The recurring loop is: attract applicants → enrol students within sustainable capacity → collect tuition and other legitimate income → allocate operating budgets and reinvest surpluses → improve education, facilities, research, staff welfare and student outcomes → earn prestige and attract future applicants and opportunities.
+- Every major system must support this loop directly or indirectly, expose understandable cause and effect, and give players meaningful alternatives. Construction alone must not automatically generate demand, academic quality, or prestige.
+- Keep institutional success distinct from profit maximisation: affordability, access, educational quality, graduate outcomes, staff welfare, and financial sustainability must remain meaningful. Surplus cash is an enabling resource, not a prestige score.
+
+## Student recruitment, intake, progression, and graduation
+
+- Simulate periodic intakes, applicant demand, enrolment conversion, continuing cohorts, retention, graduation and withdrawals. Do not repeatedly count existing students as new enrolments or assume applications automatically become paid enrolments.
+- Recruitment must respond to programme availability, tuition affordability, scholarships, teaching quality, campus and hostel facilities, student experience, graduate employability, research reputation, marketing and institutional prestige. International and postgraduate demand may have distinct requirements.
+- Separate prospective demand, offered/accepted places, actual enrolment, and continuing student population. Make missed enrolment opportunities and the reasons for them visible.
+- Calculate sustainable intake using programme-specific teaching space, qualified staff, student services and accommodation demand where applicable. Do not equate bed count with total student capacity. If existing capacity falls below demand, show the shortage and consequences rather than silently deleting enrolled students.
+- Model academic progression and graduation over meaningful in-game time. Retention, successful completion and graduate employability should influence future reputation and applicant demand.
+- Show the next intake, forecast demand and capacity, and explain the most important recruitment bottlenecks. Marketing and scholarships have real costs and cannot guarantee unlimited demand.
+
+## University finances and reinvestment
+
+- Tuition from enrolled students is the principal recurring revenue source. Other defined sources may include accommodation fees, research grants, donations, alumni and industry contributions, and campus commercial services.
+- Account for recurring salaries, welfare, utilities, maintenance, research, scholarships, student activities and service costs separately from capital construction and redevelopment. Show cash balance, recurring income, expenditure, operating surplus/deficit and projected affordability.
+- Use a consistent accounting period and transaction rules; prevent duplicate revenue or expenditure from simulation ticks, construction state changes, or save/load. Grants with specific purposes must not be treated as unrestricted income when restrictions are modelled.
+- Enable deliberate reinvestment through institutional budgets and facility/programme investments. Warn about affordability and future recurring commitments; do not allow unbounded free construction, automatic cash multiplication or hidden income.
+- Provide clear warnings and reasonable recovery opportunities when finances deteriorate. Keep financial figures fictional game values, not claims about UTAR's actual accounts.
+
+## Academic programmes and student outcomes
+
+- Allow players to introduce, expand, or phase out academic programmes. Respect existing enrolled cohorts during phase-outs and provide clear teach-out consequences.
+- Programme definitions must specify staffing expertise, facilities, capacity, development time and simplified accreditation/readiness requirements. Examples include foundation, business, engineering, computing, medicine and postgraduate study, with differing requirements rather than cosmetic labels.
+- Academic quality depends on qualified staffing, manageable teaching loads, functioning teaching facilities, relevant resources and academic support. More enrolments or new buildings alone must not guarantee better outcomes.
+- Model student satisfaction, retention, academic completion and graduate employability. Industry partnerships, internships and career support may improve graduate outcomes. Keep these outcomes consequential for recruitment and prestige.
+
+## Staff management and welfare
+
+- Make staff welfare a core system. Track staffing capacity, expertise, teaching and research workload, satisfaction, development and retention at useful aggregate levels.
+- Provide policy-level controls for hiring, salaries, increments, bonuses, professional development, welfare/medical benefits, office and recreational facilities, administrative support, and teaching/research allocation where appropriate.
+- Excessive workload, inadequate staffing or poor welfare should progressively reduce morale, teaching and research productivity and retention. Resignations and hiring constraints must have visible consequences and recovery options.
+- Investments in staff welfare should improve the working environment and retention over time, while creating real recurring costs. Avoid pay-to-maximise or instantly reversible morale exploits.
+- Avoid mandatory per-lecturer micromanagement. Use sensible defaults, department or university policies, optional inspection and clear alerts.
+
+## Research, innovation and partnerships
+
+- Research is a long-term progression pillar, advancing from smaller research projects and publications to established centres, postgraduate supervision, external grants, innovation, patents and international collaborations.
+- Research outcomes must require suitable staff expertise, funding, operational facilities and allocated research time. Building laboratories or spending money alone must not automatically yield outputs or prestige.
+- Model research progress and outcomes over time, including competition for external grants and opportunities where useful. Research commitments should compete with teaching time and operational budgets without making either mission dispensable.
+- Research performance and successful partnerships should support reputation, postgraduate recruitment, future funding and collaboration opportunities. Balance these benefits against costs and uncertainty.
+
+## University prestige and long-term progression
+
+- Prestige is earned through sustained institutional performance, not raw cash, construction count or a simple experience bar. Use a transparent multidimensional system incorporating teaching quality, research performance, graduate employability, student experience, industry/international recognition and staff development/welfare.
+- Initial illustrative prestige weights for playtesting are teaching 25%, research 25%, graduate employability 20%, student experience 15%, industry/international recognition 10%, and staff development/welfare 5%. These are provisional game-balancing parameters, not real ranking methodology. Keep all weights, thresholds and scaling configurable; validate through playtests and adjust where justified.
+- Prestige should change at a credible pace, reflect sustained improvements or deterioration, and not be instantly purchasable. Prevent a single high metric from trivially masking severe institutional deficiencies; maintain meaningful minimum standards for the highest milestones.
+- Proposed progression stages are financially sustainable university, university of choice, nationally recognised university, internationally recognised university, and world-class university. Treat stage names and numerical thresholds as fictional gameplay, not an assertion of actual UTAR status or real rankings.
+- Milestones should unlock appropriate opportunities: broader applicant pools, talented staff, research grants, partnerships and advanced academic programmes. Achieving world-class status must not end play; maintaining excellence and pursuing alternative strategies remain meaningful.
+
+## Dynamic events and gameplay pacing
+
+- Introduce occasional relevant opportunities and challenges, including sponsorships, research grants, exceptional hires, application surges, competitions, alumni donations, welfare requests and facility breakdowns. Choices must have understandable consequences rather than arbitrary rewards or punishments.
+- Maintain meaningful short-, medium- and long-term goals. Avoid excessive notifications, repetitive chores, mandatory micromanagement or events that constantly interrupt planning.
+- Provide pause, normal speed and accelerated simulation controls. Time-dependent systems must use a consistent simulation clock and remain correct across pause, speed changes and save/load.
+- Balance the positive recruitment/reinvestment loop with finite demand, capacity constraints, recurring expenses, diminishing returns and delays. Avoid unchecked exponential income or prestige growth and dominant one-click strategies.
+- Over-enrolment, understaffing, deferred maintenance and excessive spending must create visible trade-offs; players should have viable recovery paths. No single strategy should be required for success.
+
 ## Actual Kampar terrain and connected playable area
 
 - Base the initial map on the actual terrain and geographical layout of UTAR Kampar. Preserve recognisable landforms, elevation changes, major water features, greenery, campus organisation, and circulation.
@@ -81,6 +143,8 @@
 - Provide readable tooltips, contextual guidance, and actionable alerts. Show why a result occurred and what the player can do about it.
 - Keep detailed controls optional and use accessible defaults. Do not expose development or implementation details in player-facing flows.
 
+- Include dashboard forecasts for upcoming intakes, applicant demand versus capacity, net operating result, staff welfare and workload, research progress, graduate outcomes, prestige components and actionable bottlenecks. Use progressive disclosure rather than overwhelming the player.
+
 ## Architecture, performance, and operating costs
 
 - Keep simulation state and rules separate from rendering, interface, and asset loading. Use modular systems and data-driven building definitions, costs, capacities, upgrades, and balancing values.
@@ -102,6 +166,8 @@
 - For documentation-only changes, review requirement coverage, preservation of instructions, Markdown structure, and whitespace; a game build is unnecessary unless documentation tooling or other applicable instructions require it.
 - Before committing, review the diff and confirm only intended files are included. Verify the actual default branch rather than assuming its name.
 - After an authorised commit or push, verify the remote branch head and committed file contents. Report the commit identifier, branch, scope, checks, and any unresolved issues truthfully.
+
+- Add regression coverage for cohort/intake accounting, tuition and recurring costs, staff workload and retention, research progress, prestige calculation, progression thresholds, and pause/speed/save consistency. Test the complete recruitment → revenue → reinvestment → outcomes → reputation feedback loop and representative oversupply, overcrowding and financial recovery scenarios. Use playtests to validate pacing and balance; do not claim balance is proven by unit tests alone.
 
 ## Known verification gaps
 
