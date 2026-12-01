@@ -41,6 +41,10 @@ export function progress(state,b) {
   return b.work ? bounded((state.minute-b.work.start)/(b.work.end-b.work.start),0,1) : 1;
 }
 export function visualStage(state,b) {
+  if(b.stage==='upgrade') {
+    const p=progress(state,b);
+    return p<.25?'upgrade-prep':p<.70?'upgrade-frame':'upgrade-fitout';
+  }
   if(b.stage!=='construction') return b.stage;
   const p=progress(state,b);
   return p<.20?'site':p<.41?'foundation':p<.73?'frame':'finishing';

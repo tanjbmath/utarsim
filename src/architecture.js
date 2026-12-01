@@ -23,6 +23,15 @@ const styles = {
 const housing={wall:0xe0bba0,roof:0xa66d57,trim:0xe6d5bc,glass:0x4c6670,kind:'housing'};
 const gate={wall:0xe0dac7,roof:0x586e68,trim:0xe2dccb,glass:0x52777b,kind:'gate'};
 export const architectureFor = item => styles[item.code] ?? (item.type==='housing'?housing:item.type==='gate'?gate:styles.B);
+export const upgradeFinish={wall:0xbfcfca,trim:0x88a69e,glass:0x41838c};
+export function buildingForm(item,level=item.level??1){
+  const addedFloors=Math.max(0,level-1);
+  const floorHeight=item.type==='sport'?2.6:item.type==='workshop'?3.1:3.65;
+  const description=item.type==='sport'?'Adds a visible upper spectator level.':
+    item.type==='hall'?'Adds a visible mezzanine level below the raised roof.':
+    'Adds an upper storey with new windows and exterior trim.';
+  return {addedFloors,floorHeight,height:item.height+addedFloors*floorHeight,description};
+}
 
 function edgesOf(ring){
   return ring.map((a,i)=>{
@@ -37,7 +46,7 @@ const nearestEdge = (edges,p) => !p?null:edges.reduce((best,edge)=>
   !best||distance(p,nearestOnSegment(p,edge.a,edge.b))<distance(p,nearestOnSegment(p,best.a,best.b))?edge:best,null);
 const warmGlass=[0x59747d,0x638690,0x476a75];
 
-export function exterior(item,base,h,door,terrain){
+export function exterior(item,base,h,door,terrain,{roofDetail=true}={}){
   const style=architectureFor(item), {kind,trim,glass,panel}=style, ring=item.ring;
   const edges=edgesOf(ring), primary=nearestEdge(edges,door)??edges[0];
   const parts=[], add=(x,y,z,w,hy,d,color,r=0)=>parts.push([x,y,z,w,hy,d,color,r]);
@@ -46,7 +55,9 @@ export function exterior(item,base,h,door,terrain){
   const band=(e,y,height,color,depth=.6)=>at(e,0,depth*.28,y,e.length+.1,height,depth,color);
   const openHall=['hall','pavilion','sport'].includes(kind);
   const glazed=['library','arc','fins'].includes(kind);
-  const floors=Math.max(1,Math.round(h/3.7)), floorHeight=h/floors;
+  const existingHeight=Math.min(item.height,h), baseFloors=Math.max(1,Math.round(existingHeight/3.7));
+  const addedFloors=Math.max(0,Math.round((h-existingHeight)/buildingForm(item).floorHeight));
+  const floorHeights=[...Array(baseFloors).fill(existingHeight/baseFloors),...Array(addedFloors).fill((h-existingHeight)/Math.max(1,addedFloors))];
   for(const e of edges){
     if(e.length<1.7)continue;
     const libraryFront=item.code==='G'&&e.x<item.center[0]-8&&e.length>20;
@@ -61,15 +72,18 @@ export function exterior(item,base,h,door,terrain){
     }
     const bays=Math.max(1,Math.round(e.length/(kind==='hall'?7.6:kind==='housing'?4.8:5.5)));
     const span=e.length/bays;
-    for(let f=0;f<floors;f++){
-      const y=base+floorHeight*(f+.51);
-      if(f&&kind!=='arc')band(e,base+floorHeight*f,.28,trim,.56);
+    let floorBase=base;
+    for(let f=0;f<floorHeights.length;f++){
+      const floorHeight=floorHeights[f], y=floorBase+floorHeight*.51;
+      const upgraded=f>=baseFloors, floorTrim=upgraded?upgradeFinish.trim:trim;
+      if(upgraded)band(e,floorBase+.13,.43,upgradeFinish.trim,.89);
+      else if(f&&kind!=='arc')band(e,floorBase,.28,trim,.56);
       for(let b=0;b<bays;b++){
         const u=(b+.5)*span-e.length/2;
         const width=Math.min(span*.79,kind==='workshop'?4.8:kind==='housing'?3.1:4.65);
         const hy=Math.max(.9,floorHeight*(glazed?.68:openHall?.61:.51));
-        const tint=b%5===1?warmGlass[(b+f)%warmGlass.length]:glass;
-        at(e,u,.19,y,width+.19,hy+.22,.40,trim);
+        const tint=upgraded?upgradeFinish.glass:b%5===1?warmGlass[(b+f)%warmGlass.length]:glass;
+        at(e,u,.19,y,width+.19,hy+.22,.40,floorTrim);
         at(e,u,.39,y,width,hy,.12,tint);
         at(e,u+width*.11,.49,y,.105,hy,.12,trim);
         at(e,u,.41,y-hy*.55,width+.3,.16,.65,trim);
@@ -79,9 +93,10 @@ export function exterior(item,base,h,door,terrain){
           at(e,u,.78,y-hy*.62,width+.46,.24,1.27,trim);
           at(e,u,1.38,y-hy*.49,width+.46,.72,.12,0x647973);
         }
-        if(kind==='lab'&&panel&&b===Math.floor(bays*.24)&&f===floors-1&&e.length>23)
+        if(kind==='lab'&&panel&&b===Math.floor(bays*.24)&&f===baseFloors-1&&e.length>23)
           at(e,u,.48,y+.05,width+.42,hy+.3,.21,panel);
       }
+      floorBase+=floorHeight;
     }
     if(openHall||kind==='lab'||kind==='arc'){
       const columns=Math.max(1,Math.floor(e.length/12));
@@ -110,7 +125,7 @@ export function exterior(item,base,h,door,terrain){
       at(e,entryU,n,(top+ground)*.5,width+.38+i*.32,Math.max(.11,top-ground),.72,0xb9b7a6);
     }
   }
-  if(!['arc','hall','pavilion','gate','sport'].includes(kind)){
+  if(roofDetail&&!['arc','hall','pavilion','gate','sport'].includes(kind)){
     const [l,t,r,b]=extent(ring), [x,z]=item.center;
     const long=Math.max(r-l,b-t), narrow=Math.min(r-l,b-t);
     const size=Math.min(9,narrow*.15), yaw=edges.reduce((a,e)=>e.length>a.length?e:a,edges[0]).angle;
@@ -133,4 +148,19 @@ export function roofProfile(item){
   if(kind==='pavilion') return [[1.06,.0],[.51,1.24],[.32,1.38]];
   if(kind==='workshop') return [[1.035,.0],[.59,.78],[.26,1.3]];
   return null;
+}
+
+export function upgradeFrame(item,base,nextFloorHeight){
+  const parts=[];
+  for(const {x,z,dx,dz,length,angle} of edgesOf(item.ring)){
+    if(length<1)continue;
+    const uprights=Math.max(1,Math.ceil(length/6));
+    for(let i=0;i<uprights;i++){
+      const u=length*(i/uprights-.5);
+      parts.push([x+dx*u,base+nextFloorHeight*.5,z+dz*u,.43,nextFloorHeight,.43,0x72969a,angle]);
+    }
+    parts.push([x,base+nextFloorHeight-.18,z,length,.36,.43,0x587d82,angle]);
+    parts.push([x,base+.14,z,length,.28,.51,0xb6b9a9,angle]);
+  }
+  return parts;
 }

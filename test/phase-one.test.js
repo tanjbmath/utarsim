@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { campusObjects, placement, siteDefinitions } from '../src/campus.js';
+import { buildingForm, exterior, upgradeFinish, upgradeFrame } from '../src/architecture.js';
 import { elevationSampler, midpoint, project } from '../src/geography.js';
 import { act, advance, build, DAY, loadState, metrics, newState, saveState, visualStage } from '../src/simulation.js';
 import { navigation, onRoute } from '../src/walking.js';
@@ -75,11 +76,32 @@ test('redevelopment removes capacity until work completes',()=>{
   const initial=metrics(state).beds, beds=residence.capacity;
   assert.equal(act(state,residence,'upgrade'),'');
   assert.equal(metrics(state).beds,initial-beds);
-  advance(state,3*DAY);
+  assert.equal(visualStage(state,residence),'upgrade-prep');
+  advance(state,DAY);
+  assert.equal(visualStage(state,residence),'upgrade-frame');
+  assert.equal(metrics(state).beds,initial-beds);
+  advance(state,1.2*DAY);
+  assert.equal(visualStage(state,residence),'upgrade-fitout');
+  assert.equal(metrics(state).beds,initial-beds);
+  advance(state,.8*DAY);
+  assert.equal(visualStage(state,residence),'operational');
   assert.equal(residence.level,2);
   assert.equal(metrics(state).beds,initial-beds+Math.round(beds*1.18));
   assert.equal(act(state,residence,'demolition'),'');
   advance(state,2*DAY);
   assert.equal(residence.stage,'demolished');
   assert.equal(metrics(state).beds,initial-beds);
+});
+
+test('an upgraded exterior has a permanent extra storey, including on older saved levels',()=>{
+  for(const item of objects.filter(b=>b.type!=='gate')){
+    const base=24, original=buildingForm(item,1), legacy={...item,level:2};
+    const expanded=buildingForm(legacy);
+    const parts=exterior(legacy,base,expanded.height,null,()=>base);
+    assert.equal(expanded.addedFloors,1);
+    assert.equal(buildingForm({...item,level:3}).height,original.height+2*expanded.floorHeight);
+    assert.ok(upgradeFrame(item,base+original.height,expanded.floorHeight).some(part=>part[1]>base+original.height));
+    assert.ok(parts.some(part=>part[1]>base+original.height&&part[6]===upgradeFinish.glass));
+    assert.ok(!exterior(item,base,original.height,null,()=>base).some(part=>part[6]===upgradeFinish.glass));
+  }
 });

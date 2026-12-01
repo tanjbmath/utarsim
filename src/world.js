@@ -7,7 +7,7 @@ import { distance, elevationSampler, extent, inside, midpoint, project } from '.
 import { options, siteDefinitions, rectangle, plannedWalkway } from './campus.js';
 import { visualStage } from './simulation.js';
 import { navigation, onRoute } from './walking.js';
-import { architectureFor, exterior, roofProfile } from './architecture.js';
+import { architectureFor, buildingForm, exterior, roofProfile, upgradeFinish, upgradeFrame } from './architecture.js';
 import { activeWalkers, movementPlan, movementKey, roles } from './people.js';
 
 const roadWidths={primary:13,secondary:10,tertiary:9,unclassified:7,residential:6,service:4,track:2.8,footway:1.7,path:1.6,pedestrian:3.5,steps:2,cycleway:2.4};
@@ -145,31 +145,39 @@ function modelBuilding(item,stage,height,door){
   const {wall,roof,trim}=architectureFor(item);
   const [l,t,r,b]=extent(ring),[cx,cz]=item.center,w=r-l,d=b-t;
   const work=stage!=='operational';
+  const form=buildingForm(item);
+  const isUpgrade=stage.startsWith('upgrade-');
+  const targetHeight=isUpgrade?form.height+form.floorHeight:form.height;
   if(stage==='site'||stage==='foundation'||stage==='demolition'){
     solid(group,ring,bottom,Math.max(.45,base-bottom+(stage==='site'?-.1:.6)),0xaa977d,stage==='site'?0xa98462:0xcbb9a5);
     if(stage==='foundation'||stage==='demolition'){
       for(const u of [-.25,0,.25])box(group,cx+w*u,base+.54,cz,1,.75,d*.65,0xc9c1ad);
     }
   } else {
-    const h=stage==='frame'?item.height*.72:item.height;
+    const h=stage==='frame'?item.height*.72:stage==='upgrade-fitout'?targetHeight:form.height;
     solid(group,ring,bottom,base-bottom,h>6?0xbab19a:wall,0xaca68f);
-    solid(group,ring,base,h,stage==='frame'?0xb7aea1:wall,stage==='frame'?0xaf9e8c:roof);
+    solid(group,ring,base,Math.min(item.height,h),stage==='frame'?0xb7aea1:wall,stage==='frame'?0xaf9e8c:roof);
+    if(h>item.height)solid(group,ring,base+item.height,h-item.height,upgradeFinish.wall,roof);
     if(stage!=='frame'){
-      groupedBoxes(group,exterior(item,base,h,door,height));
-      shapedRoof(group,item,base+h,roof,trim);
+      const framing=stage==='upgrade-frame';
+      groupedBoxes(group,exterior(item,base,h,door,height,{roofDetail:!framing}));
+      if(framing)groupedBoxes(group,upgradeFrame(item,base+h,form.floorHeight));
+      else shapedRoof(group,item,base+h,roof,trim);
     }
   }
   if(work){
     const parts=[];
+    const scaffold=isUpgrade||['frame','finishing','renovation'].includes(stage);
+    const scaffoldHeight=stage==='upgrade-prep'?form.height+1:targetHeight;
     for(const x of [l-2,r+2]){
       for(let j=0;j<=Math.ceil(d/4);j++){
         const z=t-2+(d+4)*j/Math.ceil(d/4);
         parts.push([x,base+1,z,.3,2,.3,0xad6a36],[x,base+.68,z,.37,1.25,1.7,0xe1a542]);
-        if(['frame','finishing','renovation','upgrade'].includes(stage)){
-          parts.push([x,base+item.height*.5,z,.22,item.height,.22,0xdab85c]);
+        if(scaffold){
+          parts.push([x,base+scaffoldHeight*.5,z,.22,scaffoldHeight,.22,0xdab85c]);
         }
       }
-      if(['frame','finishing','renovation','upgrade'].includes(stage))for(let y=2;y<item.height;y+=3)parts.push([x,base+y,cz,1.9,.19,d+4,0xbe9a4c]);
+      if(scaffold)for(let y=2;y<scaffoldHeight;y+=3)parts.push([x,base+y,cz,1.9,.19,d+4,0xbe9a4c]);
     }
     for(const z of [t-2,b+2])parts.push([cx,base+.6,z,w+4,1.2,.28,0xdca64c]);
     groupedBoxes(group,parts);
@@ -257,19 +265,27 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
   const sun=new T.DirectionalLight(0xffe1ae,1.9);sun.position.set(-700,1100,-550);scene.add(sun);
   const camera=new T.OrthographicCamera(-900,900,550,-550,.2,11500);
   const controls=new OrbitControls(camera,canvas);
-  let renderDirty=true, renderedMinute=-1, renderedZoom=-1;
+  let renderDirty=true, renderedMinute=-1, renderedZoom=-1, following=null;
   controls.addEventListener('change',()=>{renderDirty=true;});
   controls.enableDamping=true;controls.dampingFactor=.12;controls.minZoom=.28;controls.maxZoom=19;controls.maxPolarAngle=Math.PI*.44;controls.minPolarAngle=.04;
   controls.mouseButtons={LEFT:T.MOUSE.PAN,MIDDLE:T.MOUSE.DOLLY,RIGHT:T.MOUSE.ROTATE};
   controls.touches={ONE:T.TOUCH.PAN,TWO:T.TOUCH.DOLLY_PAN};
   controls.screenSpacePanning=false;
   controls.listenToKeyEvents(canvas);
+  canvas.addEventListener('keydown',e=>{if(e.key.startsWith('Arrow'))following=null;});
   const campus=[245,-108];
   const defaultCamera=new T.Vector3(-560,920,1000);
   function focus(point=campus,zoom=1,reset=false){
+    following=null;
     const next=new T.Vector3(point[0],height(...point)+4,point[1]);
     const delta=reset?defaultCamera:camera.position.clone().sub(controls.target);
     controls.target.copy(next);camera.position.copy(next).add(delta);camera.zoom=zoom;camera.updateProjectionMatrix();controls.update();
+  }
+  function streetView(point,zoom){
+    focus(point,zoom);
+    const offset=camera.position.clone().sub(controls.target);
+    offset.y=Math.hypot(offset.x,offset.z)*Math.tan(Math.PI/7);
+    camera.position.copy(controls.target).add(offset);controls.update();
   }
   focus(campus,1.05,true);
   function resize(){
@@ -422,6 +438,13 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
   }
   let lastRouteKey='', trips=[], walkers=[], selectedWalker=null;
   const transform=new T.Object3D(), clipPosition=new T.Vector3(), markerColor=new T.Color();
+  const followTarget=new T.Vector3();
+  function centreWalker({x,z}){
+    followTarget.set(x,height(x,z)+1.25,z);
+    camera.position.addScaledVector(controls.target,-1).add(followTarget);
+    controls.target.copy(followTarget);controls.update();
+    camera.updateMatrixWorld();
+  }
   function paintRoute(walker){
     const layer=layers.trails;
     clearOutline(layer);
@@ -439,9 +462,17 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
     const radius=Math.max(.56,3.2/camera.zoom);
     walkers=activeWalkers(trips,state.minute).map(walker=>{
       const [x,z,rotation]=onRoute(walker.route,walker.progress);
-      clipPosition.set(x,height(x,z)+1.8,z).project(camera);
-      return {...walker,x,z,rotation,inCamera:Math.abs(clipPosition.x)<1.07&&Math.abs(clipPosition.y)<1.07};
+      return {...walker,x,z,rotation};
     });
+    if(following){
+      const current=walkers.find(w=>w.id===following.id&&w.route===following.route);
+      if(current)centreWalker(current);
+      else following=null;
+    }
+    for(const walker of walkers){
+      clipPosition.set(walker.x,height(walker.x,walker.z)+1.8,walker.z).project(camera);
+      walker.inCamera=Math.abs(clipPosition.x)<1.07&&Math.abs(clipPosition.y)<1.07;
+    }
     const tracked=walkers.find(walker=>walker.id===selectedWalker?.id);
     if(selectedWalker&&(!tracked||tracked.route!==selectedWalker.route)){
       selectedWalker=tracked??null;paintRoute(tracked);
@@ -484,12 +515,13 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
   const pointerIds=new Set();
   canvas.addEventListener('pointerdown',e=>{
     pointerIds.add(e.pointerId);
-    if(pointerIds.size>1){down=null;return;}
+    if(pointerIds.size>1){down=null;following=null;return;}
     if(e.button===0)down={point:[e.clientX,e.clientY],id:e.pointerId,moved:false};
   });
   canvas.addEventListener('pointermove',e=>{
     if(down?.id===e.pointerId&&distance(down.point,[e.clientX,e.clientY])>6) {
       down.moved=true;
+      following=null;
       canvas.classList.add('panning');
     }
   });
@@ -520,19 +552,20 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
   return {height,focus,hit,labelPoint,sync,camera,controls,nav,state:()=>currentState,
     walkers:()=>walkers,
     trackWalker(walker){
-      selectedWalker=walker??null;paintRoute(walker);
+      following=null;selectedWalker=walker??null;paintRoute(walker);
     },
+    followingWalker:()=>following?.id,
+    startFollowing(walker){
+      streetView([walker.x,walker.z],Math.max(14,camera.zoom));
+      following=walker;centreWalker(walker);
+    },
+    stopFollowing(){following=null;},
     rotate(amount){
       const offset=camera.position.clone().sub(controls.target);
       offset.applyAxisAngle(new T.Vector3(0,1,0),amount);
       camera.position.copy(controls.target).add(offset);controls.update();
     },
-    streetView(point,zoom){
-      focus(point,zoom);
-      const offset=camera.position.clone().sub(controls.target);
-      offset.y=Math.hypot(offset.x,offset.z)*Math.tan(Math.PI/7);
-      camera.position.copy(controls.target).add(offset);controls.update();
-    },
+    streetView,
     north:()=>{const delta=camera.position.clone().sub(controls.target);const east=Math.hypot(delta.x,delta.z);
       camera.position.copy(controls.target).add(new T.Vector3(0,delta.y,Math.max(2,east)));controls.update();},
     setBuild(show){layers.reserves.visible=show;if(!show)clearOutline(ghost);renderDirty=true;},

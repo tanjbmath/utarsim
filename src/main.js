@@ -4,7 +4,7 @@ import { campusObjects, options, placement, siteDefinitions } from './campus.js'
 import { midpoint, project } from './geography.js';
 import { act, actionQuotes, advance, build, DAY, dayOf, loadState, metrics, progress, saveState, visualStage } from './simulation.js';
 import { roles } from './people.js';
-import { roofProfile } from './architecture.js';
+import { buildingForm, roofProfile } from './architecture.js';
 
 const get=id=>document.getElementById(id);
 const canvas=get('scene'), content=get('content'), dialog=get('dialog'), hint=get('placement-hint');
@@ -16,7 +16,9 @@ const pair=(title,value)=>'<div class="pair"><span>'+title+'</span><b>'+value+'<
 const types={teaching:'Academic',housing:'Accommodation',services:'Student services',administration:'Administration',
   hall:'Auditorium',gate:'Access',medical:'Medical',workshop:'Workshop',sport:'Recreation'};
 const statuses={operational:'Operational',site:'Site preparation',foundation:'Foundations',frame:'Structure & scaffolding',
-  finishing:'Finishing works',renovation:'Renovation',upgrade:'Upgrade',demolition:'Site clearance',demolished:'Cleared'};
+  finishing:'Finishing works',renovation:'Renovation','upgrade-prep':'Upgrade · Scaffolding',
+  'upgrade-frame':'Upgrade · New level framing','upgrade-fitout':'Upgrade · Exterior fit-out',
+  demolition:'Site clearance',demolished:'Cleared'};
 const campus=[245,-108], westlake=project(101.13582,4.32945), region=project(101.1458,4.336);
 const source=p=>fetch(import.meta.env.BASE_URL+'data/'+p).then(r=>{
   if(!r.ok) throw new Error('Could not load '+p);
@@ -56,11 +58,16 @@ function openBuilding(id,zoom){
   world.highlight(item?.stage==='demolished'?null:item);
   drawPanel();content.scrollTop=0;
 }
-function openWalker(walker,zoom=false){
+function openWalker(walker,follow=false){
   person=walker;selected=null;tab='people';
   world.highlight(null);world.trackWalker(walker);
-  if(zoom)world.streetView([walker.x,walker.z],Math.max(14,world.camera.zoom));
+  if(follow)followWalker(walker);
   drawPanel();content.scrollTop=0;
+}
+function followWalker(walker){
+  if(speed>1)setSpeed(1);
+  world.startFollowing(walker);
+  dirty=true;
 }
 function reticle(p) {
   const target=p.map(n=>Math.round(n/4)*4);
@@ -120,10 +127,12 @@ function buildPanel(){
 function buildingPanel(b){
   const stage=visualStage(state,b), active=b.stage==='operational';
   const unit=b.type==='housing'?'beds':b.type==='teaching'?'students':'places';
+  const form=buildingForm(b);
   return '<div class="eyebrow">'+esc(b.code)+' · '+types[b.type]+'</div><div class="title-row"><h2>'+esc(b.name)+'</h2><button class="close" data-close aria-label="Close facility">×</button></div>'+
     '<p class="sub">'+esc(b.description)+'</p><div class="card"><div class="card-kicker">'+statuses[stage]+'</div>'+
     (b.capacity?pair('Usable capacity',active?number(b.capacity)+' '+unit:'0 '+unit):'')+
     pair('Condition',Math.floor(b.condition)+'%')+pair('Level',b.level)+pair('Daily upkeep',active?cash(b.upkeep):'—')+
+    (form.addedFloors?pair('Upper levels added',form.addedFloors):'')+
     pair('Ground elevation',world.height(...b.center).toFixed(1)+' m')+
     (b.work?'<div class="progress"><span style="width:'+Math.round(progress(state,b)*100)+'%"></span></div>'+pair('Work progress',Math.round(progress(state,b)*100)+'%'):'')+'</div>'+
     (b.reference?'<p class="sub">'+esc(b.reference)+'</p>':'')+
@@ -137,7 +146,7 @@ function peoplePanel(){
   const legend=Object.entries(roles).map(([role,{label,color}])=>
     pair('<i class="role-dot" style="--dot:#'+color.toString(16)+'"></i>'+label,String(groups.get(role)?.length??0))
   ).join('');
-  return '<h2>Campus movement</h2><p class="sub">Select a coloured marker to see who’s walking and where they’re headed. Zoom in to see the people on the paths.</p>'+
+  return '<h2>Campus movement</h2><p class="sub">Select a coloured marker to inspect a trip, or find a walker and follow them along the path.</p>'+
     '<div class="card dark"><div class="card-kicker">Walkers shown across the map</div>'+legend+
     '<p class="outcome" data-live>'+(!speed?'Clock paused':walkers.length?'Campus clock running':'Quiet hours')+'</p></div>'+
     '<button class="primary wide" data-find-walker '+(!walkers.length?'disabled':'')+'>Find a walker</button>'+
@@ -147,12 +156,15 @@ function pedestrian(){
   const live=world.walkers().find(w=>w.id===person.id);
   if(live)person=live;
   const role=roles[person.role];
+  const following=world.followingWalker()===person.id;
   return '<div class="eyebrow"><i class="role-dot" style="--dot:#'+role.color.toString(16)+'"></i>'+role.label+'</div>'+
     '<div class="title-row"><h2 data-live>'+esc(live?person.activity:'Trip ended')+'</h2><button class="close" data-close aria-label="Close walker">×</button></div>'+
     '<div class="card">'+pair('From',esc(person.from.name))+pair('Destination',esc(person.to.name))+pair('Travel mode','Walking')+
     pair('Time remaining',live?person.minutes+' min':'—')+
     '<div class="progress"><span style="width:'+Math.round((live?.progress??1)*100)+'%"></span></div></div>'+
-    '<button class="primary wide" data-centre-walker '+(!live?'disabled':'')+'>Centre on walker</button>';
+    '<button class="primary wide" data-follow-walker data-live aria-pressed="'+following+'" '+(!live?'disabled':'')+'>'+
+    (following?'Stop following':'Follow walker')+'</button>'+
+    '<button class="secondary wide" data-play-walkers data-live>'+(!speed?'Play at 1×':'Pause movement')+'</button>';
 }
 function drawPanel(quiet=false){
   tabButtons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
@@ -164,7 +176,7 @@ function drawPanel(quiet=false){
   if(quiet&&key===renderedPanel){
     const next=document.createElement('template');
     next.innerHTML=markup;
-    const fields='.pair b,.card-kicker,.outcome,#news,.progress span,[data-live],[data-find-walker],[data-centre-walker]';
+    const fields='.pair b,.card-kicker,.outcome,#news,.progress span,[data-live],[data-find-walker]';
     const current=content.querySelectorAll(fields), updates=next.content.querySelectorAll(fields);
     current.forEach((element,i)=>{
       const update=updates[i];
@@ -172,6 +184,7 @@ function drawPanel(quiet=false){
       if(element.className!==update.className)element.className=update.className;
       if(element.style.width!==update.style.width)element.style.width=update.style.width;
       if(element instanceof HTMLButtonElement&&element.disabled!==update.disabled)element.disabled=update.disabled;
+      if(update.hasAttribute('aria-pressed'))element.setAttribute('aria-pressed',update.getAttribute('aria-pressed'));
     });
     return;
   }
@@ -187,6 +200,7 @@ function confirmAction(id){
   }
   dialog.innerHTML='<h2>'+choice.label+' '+esc(item.name)+'?</h2><p>'+cash(choice.price)+' will be paid immediately. This facility closes for '+choice.days+' in-game days.'+
     (item.capacity?' Its capacity is unavailable during the work.':'')+'</p>'+
+    (id==='upgrade'?'<p>'+buildingForm(item).description+' Capacity increases to '+number(Math.round(item.capacity*1.18))+'.</p>':'')+
     (id==='demolition'?'<p>Demolition permanently removes this facility and clears its footprint for future construction.</p>':'')+
     '<form method="dialog" class="buttons"><button class="secondary" value="cancel">Cancel</button><button class="primary" value="confirm">'+choice.label+'</button></form>';
   dialog.returnValue='cancel';
@@ -239,7 +253,7 @@ let labelEls=[];
 function initLabels(){
   get('labels').replaceChildren();
   const features=[
-    ...state.objects.filter(x=>x.code!=='NEW'&&x.stage!=='demolished').map(b=>({p:b.center,y:b.height+(roofProfile(b)?.at(-1)[1]??0)+6,label:b.code==='EG'||b.code==='SG'?b.name:b.code,kind:'building',id:b.id})),
+    ...state.objects.filter(x=>x.code!=='NEW'&&x.stage!=='demolished').map(b=>({p:b.center,y:(roofProfile(b)?.at(-1)[1]??0)+6,label:b.code==='EG'||b.code==='SG'?b.name:b.code,kind:'building',id:b.id})),
     ...map.water.filter(w=>w.name).map(w=>({p:midpoint(w.ring),y:2,label:w.name==='Lake 18'?'Campus Lake':w.name,kind:'lake'}))
   ];
   labelEls=features.map(f=>{
@@ -249,12 +263,20 @@ function initLabels(){
 }
 function moveLabels(){
   for(const f of labelEls){
-    const p=world.labelPoint(f.p,f.y);
     const b=state.objects.find(item=>item.id===f.id);
+    const stage=b?visualStage(state,b):null;
+    const pendingLevel=stage==='upgrade-fitout'?1:0;
+    const visualHeight=b?buildingForm(b,(b.level??1)+pendingLevel).height:0;
+    const p=world.labelPoint(f.p,f.y+visualHeight);
     const visible=showLabels&&p.visible&&b?.stage!=='demolished'&&(f.kind==='lake'||world.camera.zoom>.63);
     f.el.hidden=!visible;
     if(visible)f.el.style.transform='translate('+Math.round(p.x)+'px,'+Math.round(p.y)+'px) translate(-50%,-50%)';
   }
+  const walker=person&&world.walkers().find(w=>w.id===person.id);
+  const marker=get('walker-marker');
+  const point=walker&&world.labelPoint([walker.x,walker.z],2.95);
+  marker.hidden=!point?.visible;
+  if(point?.visible)marker.style.transform='translate('+Math.round(point.x)+'px,'+Math.round(point.y)+'px) translate(-50%,-100%)';
   get('needle').style.transform='rotate('+world.controls.getAzimuthalAngle()*180/Math.PI+'deg)';
 }
 function bind(){
@@ -280,9 +302,13 @@ function bind(){
       if(nearest)openWalker(nearest.walker,true);
     }
     if(b.hasAttribute('data-play-walkers'))setSpeed(speed?0:1);
-    if(b.hasAttribute('data-centre-walker')){
+    if(b.hasAttribute('data-follow-walker')){
       const walker=world.walkers().find(w=>w.id===person.id);
-      if(walker)openWalker(walker,true);
+      if(walker){
+        if(world.followingWalker()===walker.id)world.stopFollowing();
+        else followWalker(walker);
+        dirty=true;
+      }
     }
     if(b.dataset.tool){
       tool=b.dataset.tool;world.setBuild(true);hint.hidden=false;hint.textContent='Choose a spot inside a green reserve.';drawPanel();
@@ -327,7 +353,11 @@ function bind(){
     if(e.key==='Escape'&&tool&&!dialog.open)openTab('build');
   });
 }
-function setSpeed(n){speed=n;dirty=true;speedButtons.forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.speed)===speed));}
+function setSpeed(n){
+  speed=n;dirty=true;
+  if(n>1)world?.stopFollowing();
+  speedButtons.forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.speed)===speed));
+}
 async function start(){
   const [vectors,terrain]=await Promise.all([source('osm-kampar.json'),source('elevation-kampar.json')]);
   map=vectors;
@@ -340,7 +370,7 @@ async function start(){
   let previous=performance.now(), refreshed=0, saved=0;
   function frame(now){
     const seconds=Math.min(1,(now-previous)/1000);previous=now;
-    if(speed&&!dialog.open)advance(state,seconds*72*speed);
+    if(speed&&!dialog.open)advance(state,seconds*speed);
     world.sync(state);world.render(state);moveLabels();
     if(now-refreshed>330||dirty){
       refreshed=now;dirty=false;hud();drawPanel(true);mini();
