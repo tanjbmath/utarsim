@@ -278,6 +278,8 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
   const sun=new T.DirectionalLight(0xffe1ae,1.9);sun.position.set(-700,1100,-550);scene.add(sun);
   const camera=new T.OrthographicCamera(-900,900,550,-550,.2,11500);
   const controls=new OrbitControls(camera,canvas);
+  let renderDirty=true, renderedMinute=-1, renderedZoom=-1;
+  controls.addEventListener('change',()=>{renderDirty=true;});
   controls.enableDamping=true;controls.dampingFactor=.12;controls.minZoom=.28;controls.maxZoom=19;controls.maxPolarAngle=Math.PI*.44;controls.minPolarAngle=.04;
   controls.mouseButtons={LEFT:T.MOUSE.ROTATE,MIDDLE:T.MOUSE.DOLLY,RIGHT:T.MOUSE.PAN};
   const campus=[245,-108];
@@ -292,6 +294,7 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
     const w=canvas.clientWidth,h=canvas.clientHeight, aspect=w/Math.max(1,h);
     camera.left=-690*aspect;camera.right=690*aspect;camera.top=690;camera.bottom=-690;
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+    renderDirty=true;
   }
   new ResizeObserver(resize).observe(canvas);resize();
   const land=terrainMesh(terrain,waters);scene.add(land);
@@ -387,8 +390,12 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
   const ghost=new T.Group();scene.add(ghost);
   const selection=new T.Group();scene.add(selection);
   let currentState, selected;
+  function clearOutline(group){
+    for(const item of group.children)item.geometry.dispose();
+    group.clear();renderDirty=true;
+  }
   function outline(group,ring,color,width){
-    group.clear();
+    clearOutline(group);
     const vertices=[];ribbon([...ring,ring[0]],width,height,.65,vertices);addVertices(group,vertices,color);
   }
   function sync(state){
@@ -396,6 +403,7 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
     for(const item of state.objects){
       const stage=visualStage(state,item), signature=stage+'/'+item.level;
       if(meshes.get(item.id)?.signature===signature)continue;
+      renderDirty=true;
       const old=meshes.get(item.id)?.mesh;
       if(old){old.removeFromParent();old.traverse(m=>{if(m.geometry&&m.geometry!==unitBox)m.geometry.dispose();});}
       if(stage==='demolished'){meshes.set(item.id,{signature});continue;}
@@ -460,10 +468,15 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
   return {height,focus,hit,labelPoint,sync,agents,camera,controls,nav,state:()=>currentState,
     north:()=>{const delta=camera.position.clone().sub(controls.target);const east=Math.hypot(delta.x,delta.z);
       camera.position.copy(controls.target).add(new T.Vector3(0,delta.y,Math.max(2,east)));controls.update();},
-    setBuild(show){layers.reserves.visible=show;if(!show)ghost.clear();},
-    ghost(type,p,valid){if(type&&p)outline(ghost,rectangle(p,options[type].width,options[type].depth),valid?0x75edb2:0xff8460,2.2);else ghost.clear();},
-    highlight(item){if(selected===item?.id)return;selected=item?.id;if(item)outline(selection,item.ring,0xffd970,2.3);else selection.clear();},
-    render(state){controls.update();updateAgents(state);renderer.render(scene,camera);},
+    setBuild(show){layers.reserves.visible=show;if(!show)clearOutline(ghost);renderDirty=true;},
+    ghost(type,p,valid){if(type&&p)outline(ghost,rectangle(p,options[type].width,options[type].depth),valid?0x75edb2:0xff8460,2.2);else clearOutline(ghost);},
+    highlight(item){if(selected===item?.id)return;selected=item?.id;if(item)outline(selection,item.ring,0xffd970,2.3);else clearOutline(selection);},
+    render(state){
+      controls.update();
+      if(!renderDirty&&renderedMinute===state.minute&&renderedZoom===camera.zoom)return;
+      updateAgents(state);renderer.render(scene,camera);
+      renderDirty=false;renderedMinute=state.minute;renderedZoom=camera.zoom;
+    },
     info:()=>renderer.info.render
   };
 }

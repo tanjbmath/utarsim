@@ -21,7 +21,7 @@ const source=p=>fetch(import.meta.env.BASE_URL+'data/'+p).then(r=>{
   return r.json();
 });
 let map, state, world, speed=0, tab='overview', selected=null, person=null, tool=null, aim=null;
-let filter='all', search='', showLabels=true, lastNews, toastTimer, dirty=true, placementFrame=0;
+let filter='all', search='', showLabels=true, lastNews, toastTimer, dirty=true, placementFrame=0, renderedPanel='';
 const tabButtons=[...document.querySelectorAll('[data-tab]')];
 const speedButtons=[...document.querySelectorAll('[data-speed]')];
 const chosen=()=>state.objects.find(b=>b.id===selected);
@@ -128,10 +128,26 @@ function pedestrian(){
 function drawPanel(quiet=false){
   tabButtons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
   if(quiet&&dialog.open)return;
-  if(quiet&&!selected&&!person&&tab==='places')return;
-  if(quiet&&!selected&&!person&&tab==='build')return;
+  const building=chosen();
+  if(quiet&&(person||(!building&&tab!=='overview')))return;
+  const key=person?person.id:building?building.id+'/'+building.stage:tab;
+  const markup=person?pedestrian():building?buildingPanel(building):tab==='places'?places():tab==='build'?buildPanel():overview();
+  if(quiet&&key===renderedPanel){
+    const next=document.createElement('template');
+    next.innerHTML=markup;
+    const fields='.pair b,.card-kicker,.outcome,#news,.progress span';
+    const current=content.querySelectorAll(fields), updates=next.content.querySelectorAll(fields);
+    current.forEach((element,i)=>{
+      const update=updates[i];
+      if(element.textContent!==update.textContent)element.textContent=update.textContent;
+      if(element.className!==update.className)element.className=update.className;
+      if(element.style.width!==update.style.width)element.style.width=update.style.width;
+    });
+    return;
+  }
   const scroll=content.scrollTop;
-  content.innerHTML=person?pedestrian():selected&&chosen()?buildingPanel(chosen()):tab==='places'?places():tab==='build'?buildPanel():overview();
+  content.innerHTML=markup;
+  renderedPanel=key;
   content.scrollTop=scroll;
 }
 function confirmAction(id){
@@ -271,7 +287,7 @@ async function start(){
   get('loading').hidden=true;
   let previous=performance.now(), refreshed=0, saved=0;
   function frame(now){
-    const seconds=Math.min(.2,(now-previous)/1000);previous=now;
+    const seconds=Math.min(1,(now-previous)/1000);previous=now;
     if(speed&&!dialog.open)advance(state,seconds*72*speed);
     world.sync(state);world.render(state);moveLabels();
     if(now-refreshed>330||dirty){
