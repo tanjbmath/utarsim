@@ -1,18 +1,18 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { distance, elevationSampler, extent, inside, midpoint, project } from './geography.js';
 import { options, siteDefinitions, rectangle, plannedWalkway } from './campus.js';
-import { HOUR, metrics, visualStage } from './simulation.js';
+import { visualStage } from './simulation.js';
 import { navigation, onRoute } from './walking.js';
+import { architectureFor, exterior, roofProfile } from './architecture.js';
+import { activeWalkers, movementPlan, movementKey, roles } from './people.js';
 
-const colors={teaching:0xe8d3aa,services:0xe5c6b7,administration:0xf1d9ab,workshop:0xc8d8d3,hall:0xe6b582,
-  sport:0xe0d7b7,medical:0xe0e3d1,housing:0xf1c6a4,gate:0xf6e7c4};
 const roadWidths={primary:13,secondary:10,tertiary:9,unclassified:7,residential:6,service:4,track:2.8,footway:1.7,path:1.6,pedestrian:3.5,steps:2,cycleway:2.4};
 const footTypes=new Set(['footway','path','pedestrian','steps','cycleway']);
 const palette={grass:0x98b768,wood:0x537e4c,park:0x8aaf61,parking:0x85908b,pitch:0x77a15e,beach:0xd2be8c,wetland:0x829d63,garden:0x91ae65};
-const levels=['site','foundation','frame','finishing'];
 const seed=n=>{const k=Math.sin(n*91.73+98.65)*43758.5453;return k-Math.floor(k);};
 const asset=p=>import.meta.env.BASE_URL+'models/'+p;
 const unitBox=new T.BoxGeometry(1,1,1);
@@ -123,43 +123,26 @@ function terrainMesh(elev,bodies){
   g.setIndex(indices);g.computeVertexNormals();
   return new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
 }
-function facade(group,item,base,activeHeight){
-  const parts=[], trim=item.type==='housing'?0xc47757:0xe3e2cf;
-  const window=item.type==='housing'?0x52777d:0x426e77;
-  const ring=item.ring, floors=Math.max(1,Math.floor(activeHeight/3.7));
-  for(let i=0;i<ring.length;i++){
-    const a=ring[i], b=ring[(i+1)%ring.length], length=distance(a,b);
-    if(length<2.2)continue;
-    const [dx,dz]=[(b[0]-a[0])/length,(b[1]-a[1])/length];
-    const ang=Math.atan2(-dz,dx);
-    const [x,z]=midpoint([a,b]);
-    parts.push([x,base+activeHeight+.14,z,length,.38,.48,trim,ang]);
-    const panels=Math.floor(length/(item.type==='hall'?7:4.4));
-    for(let f=0;f<floors;f++)for(let j=0;j<panels;j++){
-      const step=(j+.5)*length/panels, y=base+1.85+f*3.55;
-      if(y+1>base+activeHeight) continue;
-      parts.push([a[0]+dx*step,y,a[1]+dz*step,Math.min(3.1,length/panels*.67),1.52,.32,window,ang]);
-    }
+function shapedRoof(group,item,y,roof,trim){
+  const profile=roofProfile(item);
+  if(!profile||!inside(item.center,item.ring))return;
+  const [cx,cz]=item.center, surfaces=[[],[]];
+  const rings=profile.map(([s,rise])=>item.ring.map(([x,z])=>[cx+(x-cx)*s,y+.06+rise,cz+(z-cz)*s]));
+  for(let j=1;j<rings.length;j++)for(let i=0;i<item.ring.length;i++){
+    const k=(i+1)%item.ring.length, a=rings[j-1][i],b=rings[j-1][k],c=rings[j][i],d=rings[j][k];
+    const accent=(item.code==='M'&&j%2===0)||(item.code==='A'&&j===1);
+    surfaces[Number(accent)].push(...a,...c,...b,...b,...c,...d);
   }
-  const [l,t,r,b]=extent(ring),[x,z]=item.center;
-  if(item.type==='hall'||item.code==='A') {
-    const size=Math.min(r-l,b-t);
-    if(inside([x,z],ring)){
-      box(group,x,base+activeHeight+size*.12,z,size*.62,size*.24,size*.62,item.type==='hall'?0xad674a:0x963f37);
-      box(group,x,base+activeHeight+size*.247,z,size*.67,.7,size*.67,0xc58f61);
-    }
-  }
-  if(item.type==='medical'&&inside(item.center,ring)){
-    box(group,x,base+activeHeight+.23,z,12,.4,4,0xc0514c);box(group,x,base+activeHeight+.25,z,4,.4,12,0xc0514c);
-  }
-  groupedBoxes(group,parts);
+  addVertices(group,surfaces[0],roof);
+  addVertices(group,surfaces[1],new T.Color(roof).lerp(new T.Color(trim),.28).getHex());
+  const top=rings.at(-1);
+  group.add(new T.Mesh(polygon(top.map(([x,,z])=>[x,z]),[],()=>top[0][1]),mat(roof)));
 }
 function modelBuilding(item,stage,height,door){
   const group=new T.Group();group.userData.id=item.id;
   const ring=item.ring, base=Math.max(height(...item.center),...ring.map(p=>height(...p)))+.22;
   const bottom=Math.min(...ring.map(p=>height(...p)))-.25;
-  const wall=colors[item.type]??0xe3c6ad;
-  const roof=item.type==='housing'?0xae674d:item.type==='workshop'?0x6b8587:0x9a8b73;
+  const {wall,roof,trim}=architectureFor(item);
   const [l,t,r,b]=extent(ring),[cx,cz]=item.center,w=r-l,d=b-t;
   const work=stage!=='operational';
   if(stage==='site'||stage==='foundation'||stage==='demolition'){
@@ -171,13 +154,9 @@ function modelBuilding(item,stage,height,door){
     const h=stage==='frame'?item.height*.72:item.height;
     solid(group,ring,bottom,base-bottom,h>6?0xbab19a:wall,0xaca68f);
     solid(group,ring,base,h,stage==='frame'?0xb7aea1:wall,stage==='frame'?0xaf9e8c:roof);
-    if(stage!=='frame') facade(group,item,base,h);
-    if(door&&stage!=='frame'){
-      const [x,z]=door;
-      const edge=ring.map((a,i)=>[a,ring[(i+1)%ring.length]]).sort((a,b)=>distance(midpoint(a),door)-distance(midpoint(b),door))[0];
-      const yaw=Math.atan2(-(edge[1][1]-edge[0][1]),edge[1][0]-edge[0][0]);
-      box(group,x,base+1.22,z,Math.min(5.8,w*.36),2.55,.6,0x284b51,yaw);
-      box(group,x,base+2.9,z,Math.min(7.2,w*.52),.45,3.0,0xddbe76,yaw);
+    if(stage!=='frame'){
+      groupedBoxes(group,exterior(item,base,h,door,height));
+      shapedRoof(group,item,base+h,roof,trim);
     }
   }
   if(work){
@@ -281,7 +260,10 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
   let renderDirty=true, renderedMinute=-1, renderedZoom=-1;
   controls.addEventListener('change',()=>{renderDirty=true;});
   controls.enableDamping=true;controls.dampingFactor=.12;controls.minZoom=.28;controls.maxZoom=19;controls.maxPolarAngle=Math.PI*.44;controls.minPolarAngle=.04;
-  controls.mouseButtons={LEFT:T.MOUSE.ROTATE,MIDDLE:T.MOUSE.DOLLY,RIGHT:T.MOUSE.PAN};
+  controls.mouseButtons={LEFT:T.MOUSE.PAN,MIDDLE:T.MOUSE.DOLLY,RIGHT:T.MOUSE.ROTATE};
+  controls.touches={ONE:T.TOUCH.PAN,TWO:T.TOUCH.DOLLY_PAN};
+  controls.screenSpacePanning=false;
+  controls.listenToKeyEvents(canvas);
   const campus=[245,-108];
   const defaultCamera=new T.Vector3(-560,920,1000);
   function focus(point=campus,zoom=1,reset=false){
@@ -367,9 +349,9 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
   }
   layers.reserves.visible=false;
   const loader=new GLTFLoader();
-  const [trees,tall,houseA,houseB,houseC,person,fountain]=await Promise.all([
+  const [trees,tall,houseA,houseB,houseC,fountain,man,woman]=await Promise.all([
     'grass-trees.glb','grass-trees-tall.glb','building-small-a.glb','building-small-b.glb','building-small-c.glb',
-    'people/character.glb','pavement-fountain.glb'].map(p=>loader.loadAsync(asset(p))));
+    'pavement-fountain.glb','people/casual-man.glb','people/casual-woman.glb'].map(p=>loader.loadAsync(asset(p))));
   scenicHouses(scene,map,height,[houseA,houseB,houseC],new Set(initial.flatMap(item=>[Number(item.id),item.sourceBuilding])));
   landscaping(scene,map,height,waters,[trees,tall]);
   for(const p of [project(101.14114,4.33581),project(101.14393,4.33970)]){
@@ -377,16 +359,43 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
     const size=new T.Box3().setFromObject(prop).getSize(new T.Vector3());
     prop.scale.setScalar(7/Math.max(size.x,size.z));prop.position.set(p[0],height(...p)+.15,p[1]);scene.add(prop);
   }
-  const nav=navigation(map), meshes=new Map(), agents=[];
-  const walk=person.animations.find(a=>a.name==='walk');
-  for(let i=0;i<44;i++){
-    const object=person.scene.clone();
-    const scale=new T.Box3().setFromObject(object).getSize(new T.Vector3());
-    object.scale.setScalar(2.5/scale.y);
-    const mixer=new T.AnimationMixer(object);
-    mixer.clipAction(walk).play();object.visible=false;object.userData.agent=i;layers.people.add(object);
-    agents.push({object,mixer});
+  const nav=navigation(map), meshes=new Map(), avatars=new Map();
+  const templates=[man,woman].map(model=>{
+    const bounds=new T.Box3().setFromObject(model.scene);
+    return {scene:model.scene,walk:model.animations.find(a=>a.name.endsWith('_Walk')),bounds};
+  });
+  const avatarColors=new Map(), pools=[[],[]];
+  function avatar(walker){
+    if(avatars.has(walker.id))return avatars.get(walker.id);
+    const variant=walker.index%2, template=templates[variant];
+    let model=pools[variant].pop();
+    if(!model){
+      const rig=cloneSkeleton(template.scene), mesh=new T.Group();
+      const size=1.76/(template.bounds.max.y-template.bounds.min.y);
+      rig.scale.multiplyScalar(size);
+      rig.position.y-=template.bounds.min.y*size;
+      rig.traverse(part=>{
+        if(part.isSkinnedMesh){part.frustumCulled=false;part.userData.originalMaterial=part.material;}
+      });
+      const mixer=new T.AnimationMixer(rig);
+      mixer.clipAction(template.walk).play();
+      mesh.add(rig);layers.people.add(mesh);
+      model={mesh,rig,mixer,variant,duration:template.walk.duration};
+    }
+    model.rig.traverse(part=>{
+      const original=part.userData.originalMaterial;
+      if(original?.name!=='Shirt')return;
+      const tint=walker.role==='student'?[0xbd6e45,0x587b77,0x587aa2,0x986a93,0x829756][walker.index%5]:roles[walker.role].color;
+      if(!avatarColors.has(tint))avatarColors.set(tint,new T.MeshLambertMaterial({color:tint}));
+      part.material=avatarColors.get(tint);
+    });
+    model.mesh.visible=true;
+    avatars.set(walker.id,model);
+    return model;
   }
+  const markers=new T.InstancedMesh(new T.SphereGeometry(1,10,7),new T.MeshBasicMaterial({color:0xffffff}),240);
+  markers.frustumCulled=false;
+  layers.people.add(markers);
   const ghost=new T.Group();scene.add(ghost);
   const selection=new T.Group();scene.add(selection);
   let currentState, selected;
@@ -411,36 +420,57 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
       meshes.set(item.id,{signature,mesh});
     }
   }
-  let lastRouteKey='', trips=[];
+  let lastRouteKey='', trips=[], walkers=[], selectedWalker=null;
+  const transform=new T.Object3D(), clipPosition=new T.Vector3(), markerColor=new T.Color();
+  function paintRoute(walker){
+    const layer=layers.trails;
+    clearOutline(layer);
+    if(!walker)return;
+    const trail=[];
+    ribbon(walker.route.points,1.55,height,.65,trail);
+    addVertices(layer,trail,roles[walker.role].color);
+  }
   function updateAgents(state){
-    const dayMinute=state.minute%(24*HOUR), time=dayMinute/HOUR;
-    const active=state.objects.filter(b=>b.stage==='operational');
-    const key=active.map(x=>x.id).join();
+    const key=movementKey(state);
     if(lastRouteKey!==key){
       lastRouteKey=key;
-      const homes=active.filter(b=>b.type==='housing');
-      const classes=active.filter(b=>b.type==='teaching');
-      const cafes=active.filter(b=>b.type==='services');
-      trips=homes.flatMap((home,i)=>classes.slice(0,7).flatMap((lesson,j)=>{
-        const cafe=cafes[(i+j)%cafes.length];
-        return [[home,lesson,7.2+(j%4)*.38,'Walking to class'],
-          ...(cafe?[[lesson,cafe,11.8+(j%5)*.22,'Heading to lunch'],[cafe,lesson,13.2+(j%5)*.18,'Returning to class']]:[]),
-          [lesson,home,16.6+(j%6)*.28,'Heading home']];
-      })).map(([from,to,start,activity])=>({from,to,start,activity,route:nav.route(from,to)})).filter(trip=>trip.route?.metres>5);
+      trips=movementPlan(state,nav);
     }
-    const demand=Math.min(1,metrics(state).students/2500);
-    const scheduled=trips.filter(({route,start})=>time>=start&&time<start+route.metres/2900+.13);
-    agents.forEach((a,i)=>{
-      const trip=scheduled[i];
-      const show=Boolean(trip)&&i<Math.ceil(scheduled.length*demand);
-      a.object.visible=show;
-      if(!show)return;
-      const elapsed=(time-trip.start)/(trip.route.metres/2900+.13);
-      const [x,z,rotation]=onRoute(trip.route,elapsed);
-      a.object.position.set(x,height(x,z)+.4,z);a.object.rotation.y=rotation+Math.PI;
-      a.mixer.setTime((elapsed*trip.route.metres/1.3)%walk.duration);
-      a.details={id:'agent-'+i,activity:trip.activity,destination:trip.to.name,from:trip.from.name,minutes:Math.max(1,Math.ceil((1-elapsed)*trip.route.metres/49))};
+    const radius=Math.max(.56,3.2/camera.zoom);
+    walkers=activeWalkers(trips,state.minute).map(walker=>{
+      const [x,z,rotation]=onRoute(walker.route,walker.progress);
+      clipPosition.set(x,height(x,z)+1.8,z).project(camera);
+      return {...walker,x,z,rotation,inCamera:Math.abs(clipPosition.x)<1.07&&Math.abs(clipPosition.y)<1.07};
     });
+    const tracked=walkers.find(walker=>walker.id===selectedWalker?.id);
+    if(selectedWalker&&(!tracked||tracked.route!==selectedWalker.route)){
+      selectedWalker=tracked??null;paintRoute(tracked);
+    }
+    const close=camera.zoom>=2.4?walkers.filter(walker=>walker.inCamera).sort((a,b)=>
+      Math.hypot(a.x-controls.target.x,a.z-controls.target.z)-Math.hypot(b.x-controls.target.x,b.z-controls.target.z)
+    ).slice(0,42):[];
+    const detail=new Set(close.map(walker=>walker.id));
+    for(const [id,model] of avatars)if(!detail.has(id)){
+      model.mesh.visible=false;pools[model.variant].push(model);avatars.delete(id);
+    }
+    for(const walker of close){
+      const {mesh,mixer,duration}=avatar(walker);
+      mesh.position.set(walker.x,height(walker.x,walker.z)+.28,walker.z);
+      mesh.rotation.y=walker.rotation;
+      mixer.setTime((walker.progress*walker.route.metres*.83+walker.index*.09)%duration);
+    }
+    const visible=walkers.filter(walker=>walker.inCamera);
+    markers.count=visible.length;
+    visible.forEach((walker,i)=>{
+      const model=detail.has(walker.id), selected=walker.id===selectedWalker?.id;
+      const size=selected?radius*1.45:model?Math.max(radius,.80):radius;
+      transform.position.set(walker.x,height(walker.x,walker.z)+(model?.31:.75),walker.z);
+      transform.scale.set(size,model?.13:Math.max(.25,size*.55),size);
+      transform.updateMatrix();markers.setMatrixAt(i,transform.matrix);
+      markers.setColorAt(i,markerColor.setHex(selected?0xffefa3:roles[walker.role].color));
+    });
+    markers.instanceMatrix.needsUpdate=true;
+    if(markers.instanceColor)markers.instanceColor.needsUpdate=true;
   }
   const ray=new T.Raycaster(), pointer=new T.Vector2();
   function hit(event){
@@ -450,22 +480,59 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
     const point=ray.intersectObject(land)[0]?.point;
     return point?[point.x,point.z]:null;
   }
-  let down;canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,e.button];});
+  let down=null;
+  const pointerIds=new Set();
+  canvas.addEventListener('pointerdown',e=>{
+    pointerIds.add(e.pointerId);
+    if(pointerIds.size>1){down=null;return;}
+    if(e.button===0)down={point:[e.clientX,e.clientY],id:e.pointerId,moved:false};
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(down?.id===e.pointerId&&distance(down.point,[e.clientX,e.clientY])>6) {
+      down.moved=true;
+      canvas.classList.add('panning');
+    }
+  });
+  canvas.addEventListener('pointercancel',e=>{pointerIds.delete(e.pointerId);down=null;canvas.classList.remove('panning');});
   canvas.addEventListener('pointerup',e=>{
-    if(!down||down[2]!==0||distance(down,[e.clientX,e.clientY])>5)return;
+    pointerIds.delete(e.pointerId);
+    canvas.classList.remove('panning');
+    const press=down;down=null;
+    if(press?.id!==e.pointerId||press.moved||e.button!==0)return;
     const point=hit(e);
     if(!point)return;
-    const objects=[...layers.buildings.children,...agents.filter(a=>a.object.visible).map(a=>a.object)];
-    const picked=ray.intersectObjects(objects,true)[0]?.object;
+    const rect=canvas.getBoundingClientRect();
+    const mouse=[e.clientX-rect.left,e.clientY-rect.top];
+    let agent, nearest=10;
+    for(const walker of walkers.filter(w=>w.inCamera)){
+      const p=labelPoint([walker.x,walker.z],camera.zoom>=2.4?1.1:.75), gap=distance([p.x,p.y],mouse);
+      if(gap<nearest){nearest=gap;agent=walker;}
+    }
+    const picked=ray.intersectObjects(layers.buildings.children,true)[0]?.object;
     let owner=picked;
-    while(owner&&owner.userData.id===undefined&&owner.userData.agent===undefined)owner=owner.parent;
-    onSelect(point,owner?.userData.id,owner?.userData.agent!==undefined?agents[owner.userData.agent].details:null);
+    while(owner&&owner.userData.id===undefined)owner=owner.parent;
+    onSelect(point,owner?.userData.id,agent);
   });
   function labelPoint(point,y){
     const p=new T.Vector3(point[0],height(...point)+y,point[1]).project(camera);
     return {x:(p.x+1)*canvas.clientWidth/2,y:(1-p.y)*canvas.clientHeight/2,visible:p.z>-1&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1};
   }
-  return {height,focus,hit,labelPoint,sync,agents,camera,controls,nav,state:()=>currentState,
+  return {height,focus,hit,labelPoint,sync,camera,controls,nav,state:()=>currentState,
+    walkers:()=>walkers,
+    trackWalker(walker){
+      selectedWalker=walker??null;paintRoute(walker);
+    },
+    rotate(amount){
+      const offset=camera.position.clone().sub(controls.target);
+      offset.applyAxisAngle(new T.Vector3(0,1,0),amount);
+      camera.position.copy(controls.target).add(offset);controls.update();
+    },
+    streetView(point,zoom){
+      focus(point,zoom);
+      const offset=camera.position.clone().sub(controls.target);
+      offset.y=Math.hypot(offset.x,offset.z)*Math.tan(Math.PI/7);
+      camera.position.copy(controls.target).add(offset);controls.update();
+    },
     north:()=>{const delta=camera.position.clone().sub(controls.target);const east=Math.hypot(delta.x,delta.z);
       camera.position.copy(controls.target).add(new T.Vector3(0,delta.y,Math.max(2,east)));controls.update();},
     setBuild(show){layers.reserves.visible=show;if(!show)clearOutline(ghost);renderDirty=true;},
@@ -474,6 +541,7 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
     render(state){
       controls.update();
       if(!renderDirty&&renderedMinute===state.minute&&renderedZoom===camera.zoom)return;
+      camera.updateMatrixWorld();
       updateAgents(state);renderer.render(scene,camera);
       renderDirty=false;renderedMinute=state.minute;renderedZoom=camera.zoom;
     },

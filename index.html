@@ -10,7 +10,7 @@
 </head>
 <body>
   <main id="app">
-    <canvas id="scene" aria-label="Interactive three-dimensional campus"></canvas>
+    <canvas id="scene" tabindex="0" aria-label="Interactive three-dimensional campus. Drag or use the arrow keys to pan."></canvas>
     <div id="labels" aria-hidden="true"></div>
     <header class="top">
       <div class="brand"><span class="brand-icon" aria-hidden="true">U</span><div><strong>UTAR<span>sim</span></strong><small>KAMPAR CAMPUS</small></div></div>
@@ -18,12 +18,14 @@
       <div class="clock"><strong id="clock">Day 1 · 07:00</strong><div class="speeds" aria-label="Simulation speed"><button data-speed="0" aria-label="Pause">Ⅱ</button><button data-speed="1" aria-label="Normal speed">1×</button><button data-speed="4" aria-label="Four times speed">4×</button><button data-speed="12" aria-label="Twelve times speed">12×</button></div></div>
     </header>
     <aside id="panel" class="panel" aria-label="Campus management">
-      <nav class="tabs" aria-label="Campus views"><button data-tab="overview">Overview</button><button data-tab="places">Places</button><button data-tab="build">Build</button></nav>
+      <nav class="tabs" aria-label="Campus views"><button data-tab="overview">Overview</button><button data-tab="places">Places</button><button data-tab="people">People</button><button data-tab="build">Build</button></nav>
       <div id="content"></div>
     </aside>
     <div class="camera">
       <button id="north" aria-label="Orient north" title="Orient north"><span id="needle">↑</span><small>N</small></button>
       <button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button>
+      <button id="rotate-left" aria-label="Rotate view left" title="Rotate view left">↶</button>
+      <button id="rotate-right" aria-label="Rotate view right" title="Rotate view right">↷</button>
       <button id="home" aria-label="Reset to campus view" title="Reset to campus view">⌂</button>
     </div>
     <div class="footer-left">

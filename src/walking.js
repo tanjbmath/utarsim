@@ -21,7 +21,10 @@ export function navigation(map) {
     const p=[a[0]*(1-f)+b[0]*f,a[1]*(1-f)+b[1]*f];
     return !water.some(({ring,holes,box:[l,t,r,d]})=>p[0]>l&&p[0]<r&&p[1]>t&&p[1]<d&&inside(p,ring)&&!holes.some(h=>inside(p,h)));
   });
-  const projects=(object,max=110)=>{
+  const access=new Map();
+  const projects=(object)=>{
+    if(access.has(object.id))return access.get(object.id);
+    const max=110;
     const candidates=[];
     for(const s of segments){
       const q=nearestOnSegment(object.center,s.p,s.q);
@@ -33,7 +36,9 @@ export function navigation(map) {
       }
       if(best<max&&traversable(door,q)) candidates.push({...s,projection:q,door,cost:best});
     }
-    return candidates.sort((a,b)=>a.cost-b.cost).slice(0,14);
+    const nearest=candidates.sort((a,b)=>a.cost-b.cost).slice(0,14);
+    access.set(object.id,nearest);
+    return nearest;
   };
   const cached=new Map();
   function route(from,to) {

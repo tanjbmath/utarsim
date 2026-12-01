@@ -1,8 +1,10 @@
 import './style.css';
 import { makeWorld } from './world.js';
-import { campusObjects, options, placement, siteDefinitions, rectangle } from './campus.js';
+import { campusObjects, options, placement, siteDefinitions } from './campus.js';
 import { midpoint, project } from './geography.js';
 import { act, actionQuotes, advance, build, DAY, dayOf, loadState, metrics, progress, saveState, visualStage } from './simulation.js';
+import { roles } from './people.js';
+import { roofProfile } from './architecture.js';
 
 const get=id=>document.getElementById(id);
 const canvas=get('scene'), content=get('content'), dialog=get('dialog'), hint=get('placement-hint');
@@ -44,12 +46,20 @@ function openTab(next){
   if(changed||next!=='places'){drawPanel();content.scrollTop=0;}
   else drawPanel();
   world.highlight(null);
+  world.trackWalker(null);
 }
 function openBuilding(id,zoom){
   selected=id;person=null;tool=null;aim=null;hint.hidden=true;world.setBuild(false);
+  world.trackWalker(null);
   const item=chosen();
   if(zoom&&item)world.focus(item.center,item.type==='housing'?4.8:5.5);
   world.highlight(item?.stage==='demolished'?null:item);
+  drawPanel();content.scrollTop=0;
+}
+function openWalker(walker,zoom=false){
+  person=walker;selected=null;tab='people';
+  world.highlight(null);world.trackWalker(walker);
+  if(zoom)world.streetView([walker.x,walker.z],Math.max(14,world.camera.zoom));
   drawPanel();content.scrollTop=0;
 }
 function reticle(p) {
@@ -68,7 +78,7 @@ function pick(p,id,agent){
     if(result.error){toast(result.error);return;}
     openBuilding(result.item.id,false);world.sync(state);flushSave(false);dirty=true;return;
   }
-  if(agent){person=agent;selected=null;world.highlight(null);drawPanel();return;}
+  if(agent){openWalker(agent);return;}
   if(id)openBuilding(id,false);
 }
 function hud(){
@@ -90,7 +100,7 @@ function overview() {
     pair('Teaching staff',number(state.faculty))+ '<div class="rule"></div>'+
     pair('Daily revenue',cash(m.income))+pair('Daily expenses',cash(m.cost))+pair('Daily balance',cash(m.net))+'</div>'+
     '<p class="summary" id="news">'+esc(state.news)+'</p><div class="quick"><button data-preset="campus">Campus loop</button><button data-preset="westlake">Westlake homes</button><button data-preset="regional">Wider Kampar</button><button data-jump="build">Plan expansion</button></div>'+
-    '<p class="sub" style="margin-bottom:0">Drag to rotate · Right drag to pan · Scroll to zoom</p>';
+    '<p class="sub" style="margin-bottom:0">Drag to move · Right drag to rotate · Scroll or pinch to zoom</p>';
 }
 function facilityList(){
   const list=state.objects.filter(b=>(filter==='all'||b.type===filter)&&((b.name+' '+b.code).toLowerCase().includes(search.toLowerCase())));
@@ -119,29 +129,49 @@ function buildingPanel(b){
     (b.reference?'<p class="sub">'+esc(b.reference)+'</p>':'')+
     (active&&b.type!=='gate'?'<div class="actions">'+Object.entries(actionQuotes(b)).map(([id,q])=>
       '<button class="secondary '+(id==='demolition'?'danger':'')+'" data-action="'+id+'">'+q.label+'<small>'+cash(q.price)+(q.days?' · '+q.days+' d':'')+'</small></button>').join('')+'</div>':'')+
-    '<button class="primary wide" data-center>Centre on map</button>';
+    '<div class="quick"><button data-center>Centre on map</button><button data-street>Street view</button></div>';
+}
+function peoplePanel(){
+  const walkers=world.walkers();
+  const groups=Map.groupBy(walkers,walker=>walker.role);
+  const legend=Object.entries(roles).map(([role,{label,color}])=>
+    pair('<i class="role-dot" style="--dot:#'+color.toString(16)+'"></i>'+label,String(groups.get(role)?.length??0))
+  ).join('');
+  return '<h2>Campus movement</h2><p class="sub">Select a coloured marker to see who’s walking and where they’re headed. Zoom in to see the people on the paths.</p>'+
+    '<div class="card dark"><div class="card-kicker">Walkers shown across the map</div>'+legend+
+    '<p class="outcome" data-live>'+(!speed?'Clock paused':walkers.length?'Campus clock running':'Quiet hours')+'</p></div>'+
+    '<button class="primary wide" data-find-walker '+(!walkers.length?'disabled':'')+'>Find a walker</button>'+
+    '<button class="secondary wide" data-play-walkers data-live>'+(!speed?'Play at 1×':'Pause movement')+'</button>';
 }
 function pedestrian(){
-  return '<div class="eyebrow">Student on campus</div><div class="title-row"><h2>'+esc(person.activity)+'</h2><button class="close" data-close aria-label="Close student">×</button></div>'+
-    '<div class="card">'+pair('From',esc(person.from))+pair('Destination',esc(person.destination))+pair('Travel mode','Walking')+pair('Estimated time',person.minutes+' min')+'</div>';
+  const live=world.walkers().find(w=>w.id===person.id);
+  if(live)person=live;
+  const role=roles[person.role];
+  return '<div class="eyebrow"><i class="role-dot" style="--dot:#'+role.color.toString(16)+'"></i>'+role.label+'</div>'+
+    '<div class="title-row"><h2 data-live>'+esc(live?person.activity:'Trip ended')+'</h2><button class="close" data-close aria-label="Close walker">×</button></div>'+
+    '<div class="card">'+pair('From',esc(person.from.name))+pair('Destination',esc(person.to.name))+pair('Travel mode','Walking')+
+    pair('Time remaining',live?person.minutes+' min':'—')+
+    '<div class="progress"><span style="width:'+Math.round((live?.progress??1)*100)+'%"></span></div></div>'+
+    '<button class="primary wide" data-centre-walker '+(!live?'disabled':'')+'>Centre on walker</button>';
 }
 function drawPanel(quiet=false){
   tabButtons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
   if(quiet&&dialog.open)return;
   const building=chosen();
-  if(quiet&&(person||(!building&&tab!=='overview')))return;
+  if(quiet&&!person&&!building&&!['overview','people'].includes(tab))return;
   const key=person?person.id:building?building.id+'/'+building.stage:tab;
-  const markup=person?pedestrian():building?buildingPanel(building):tab==='places'?places():tab==='build'?buildPanel():overview();
+  const markup=person?pedestrian():building?buildingPanel(building):tab==='places'?places():tab==='build'?buildPanel():tab==='people'?peoplePanel():overview();
   if(quiet&&key===renderedPanel){
     const next=document.createElement('template');
     next.innerHTML=markup;
-    const fields='.pair b,.card-kicker,.outcome,#news,.progress span';
+    const fields='.pair b,.card-kicker,.outcome,#news,.progress span,[data-live],[data-find-walker],[data-centre-walker]';
     const current=content.querySelectorAll(fields), updates=next.content.querySelectorAll(fields);
     current.forEach((element,i)=>{
       const update=updates[i];
       if(element.textContent!==update.textContent)element.textContent=update.textContent;
       if(element.className!==update.className)element.className=update.className;
       if(element.style.width!==update.style.width)element.style.width=update.style.width;
+      if(element instanceof HTMLButtonElement&&element.disabled!==update.disabled)element.disabled=update.disabled;
     });
     return;
   }
@@ -187,10 +217,16 @@ function minimap(terrain){
   paint.strokeStyle='#e9dfb8';paint.lineWidth=1;
   for(const road of map.roads.filter(r=>!['footway','steps','path','service'].includes(r.type))){paint.beginPath();trace(paint,road.points);paint.stroke();}
   for(const b of map.boundaries){paint.beginPath();trace(paint,b.ring);paint.closePath();paint.strokeStyle=b.id===403049605?'#385e46':'#ba744b';paint.stroke();}
-  mini.addEventListener('click',e=>{
+  function panTo(e){
     const rect=mini.getBoundingClientRect();
-    world.focus([l+(r-l)*(e.clientX-rect.left)/rect.width,t+(b-t)*(e.clientY-rect.top)/rect.height],world.camera.zoom);
+    const ratio=(value,size)=>Math.min(1,Math.max(0,value/size));
+    world.focus([l+(r-l)*ratio(e.clientX-rect.left,rect.width),t+(b-t)*ratio(e.clientY-rect.top,rect.height)],world.camera.zoom);
+  }
+  mini.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    mini.setPointerCapture(e.pointerId);panTo(e);
   });
+  mini.addEventListener('pointermove',e=>{if(mini.hasPointerCapture(e.pointerId))panTo(e);});
   return ()=>{
     ctx.drawImage(back,0,0);const [x,z]=point([world.controls.target.x,world.controls.target.z]);
     ctx.strokeStyle='#fff4c9';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,z,7,0,Math.PI*2);ctx.stroke();
@@ -203,7 +239,7 @@ let labelEls=[];
 function initLabels(){
   get('labels').replaceChildren();
   const features=[
-    ...state.objects.filter(x=>x.code!=='NEW'&&x.stage!=='demolished').map(b=>({p:b.center,y:b.height+6,label:b.code==='EG'||b.code==='SG'?b.name:b.code,kind:'building',id:b.id})),
+    ...state.objects.filter(x=>x.code!=='NEW'&&x.stage!=='demolished').map(b=>({p:b.center,y:b.height+(roofProfile(b)?.at(-1)[1]??0)+6,label:b.code==='EG'||b.code==='SG'?b.name:b.code,kind:'building',id:b.id})),
     ...map.water.filter(w=>w.name).map(w=>({p:midpoint(w.ring),y:2,label:w.name==='Lake 18'?'Campus Lake':w.name,kind:'lake'}))
   ];
   labelEls=features.map(f=>{
@@ -225,7 +261,7 @@ function bind(){
   tabButtons.forEach(btn=>btn.addEventListener('click',()=>openTab(btn.dataset.tab)));
   speedButtons.forEach(btn=>btn.addEventListener('click',()=>setSpeed(Number(btn.dataset.speed))));
   canvas.addEventListener('pointermove',e=>{
-    if(!tool||placementFrame)return;
+    if(!tool||placementFrame||e.buttons)return;
     placementFrame=requestAnimationFrame(()=>{placementFrame=0;const p=world.hit(e);if(p&&tool)reticle(p);});
   });
   content.addEventListener('click',e=>{
@@ -235,6 +271,19 @@ function bind(){
     if(b.dataset.jump)openTab(b.dataset.jump);
     if(b.dataset.building)openBuilding(b.dataset.building,true);
     if(b.hasAttribute('data-close'))openTab(tab);
+    if(b.hasAttribute('data-find-walker')){
+      const walkers=world.walkers(), {x,z}=world.controls.target;
+      const nearest=walkers.reduce((best,w)=>{
+        const d=Math.hypot(w.x-x,w.z-z);
+        return !best||d<best.d?{walker:w,d}:best;
+      },null);
+      if(nearest)openWalker(nearest.walker,true);
+    }
+    if(b.hasAttribute('data-play-walkers'))setSpeed(speed?0:1);
+    if(b.hasAttribute('data-centre-walker')){
+      const walker=world.walkers().find(w=>w.id===person.id);
+      if(walker)openWalker(walker,true);
+    }
     if(b.dataset.tool){
       tool=b.dataset.tool;world.setBuild(true);hint.hidden=false;hint.textContent='Choose a spot inside a green reserve.';drawPanel();
     }
@@ -244,6 +293,7 @@ function bind(){
     }
     if(b.hasAttribute('data-cancel'))openTab('build');
     if(b.hasAttribute('data-center')&&chosen())world.focus(chosen().center,5);
+    if(b.hasAttribute('data-street')&&chosen())world.streetView(chosen().center,8);
     if(b.dataset.action)confirmAction(b.dataset.action);
   });
   content.addEventListener('input',e=>{
@@ -258,13 +308,15 @@ function bind(){
     world.camera.zoom=Math.max(.28,Math.min(19,world.camera.zoom*mult));world.camera.updateProjectionMatrix();
   }
   get('north').onclick=()=>world.north();get('zoom-in').onclick=()=>zoom(1.32);get('zoom-out').onclick=()=>zoom(.76);
+  get('rotate-left').onclick=()=>world.rotate(-Math.PI/6);
+  get('rotate-right').onclick=()=>world.rotate(Math.PI/6);
   get('home').onclick=()=>presets('campus');
   get('toggle-labels').onclick=()=>{
     showLabels=!showLabels;get('toggle-labels').setAttribute('aria-pressed',showLabels);
   };
   get('save').onclick=()=>flushSave(true);
   get('credits').onclick=()=>{
-    dialog.innerHTML='<h2>Map and asset credits</h2><p>Map features © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> under ODbL. Building forms and model details are stylised. Financial and population figures are fictional.</p><p>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p><p>Scenery and animated characters by Kenney, CC0. Student accommodation is represented for gameplay.</p><form method="dialog" class="buttons"><button class="primary">Close</button></form>';
+    dialog.innerHTML='<h2>Map and asset credits</h2><p>Map features © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> under ODbL. Building forms and model details are stylised. Financial and population figures are fictional.</p><p>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p><p>Scenery by Kenney. Animated pedestrians by Quaternius. Both are CC0. Student accommodation is represented for gameplay.</p><form method="dialog" class="buttons"><button class="primary">Close</button></form>';
     dialog.showModal();
   };
   window.addEventListener('pagehide',()=>flushSave(false));
@@ -275,7 +327,7 @@ function bind(){
     if(e.key==='Escape'&&tool&&!dialog.open)openTab('build');
   });
 }
-function setSpeed(n){speed=n;speedButtons.forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.speed)===speed));}
+function setSpeed(n){speed=n;dirty=true;speedButtons.forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.speed)===speed));}
 async function start(){
   const [vectors,terrain]=await Promise.all([source('osm-kampar.json'),source('elevation-kampar.json')]);
   map=vectors;

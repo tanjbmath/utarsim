@@ -6,7 +6,9 @@ Start with an operating university on the mapped terrain of Kampar, Perak. Explo
 
 The first intake starts on Day 13. Look at **Overview** to find the limiting resource, then use **Build → Teaching Centre → North campus reserve** to expand teaching capacity. Place the building where the preview turns green. Set the clock to **12×** to see the site preparation, foundations, scaffolding, finishing work and opening. The dashboard updates the intake forecast and the running costs when the building opens. Saves are stored in the browser.
 
-Drag to rotate, right drag to pan, and scroll to zoom. On touch screens, use one finger to rotate and two fingers to pan or zoom. Use the minimap and camera buttons to jump across the model. **Places** opens the building directory and the maintenance, renovation, upgrade and demolition controls.
+Left-drag or drag with one finger to move the map. Right-drag or use the rotate buttons to change the angle, and scroll or pinch to zoom. You can also drag on the minimap. **Places** opens the building directory and the maintenance, renovation, upgrade and demolition controls.
+
+Open **People** to see representative students, lecturers, administrators, service workers and visitors on scheduled trips. Press **Play at 1×** to advance the clock. Select a coloured marker or use **Find a walker** to see their origin, destination, route and estimated arrival time. At street zoom, the markers resolve into walking characters. Active trips are reconstructed from the campus clock and available facilities when a save opens.
 
 ## Development
 
