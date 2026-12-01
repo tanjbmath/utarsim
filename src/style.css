@@ -20,4 +20,11 @@ h1,h2,h3,p{margin:0}h1{font:900 24px/1.06 "Arial Rounded MT Bold","Segoe UI",san
 .pair b{white-space:normal;text-align:right}
 #walker-marker{position:absolute;inset:0 auto auto 0;width:12px;height:12px;border-radius:50%;border:2px solid #fff7dc;background:#dc9443;box-shadow:0 0 0 1px #24483c,0 2px 5px #16362972;pointer-events:none}
 #walker-marker::after{content:"";position:absolute;top:8px;left:3px;width:2px;height:5px;background:#fff7dc;border-radius:2px}
-@media(max-width:360px){.brand-icon{display:none}.metric{padding-inline:4px}}
+@media(max-width:360px){
+  .top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 7px}
+  .brand-icon{display:none}
+  .metrics{justify-content:flex-end}
+  .clock{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .speeds button{min-width:26px;padding:3px 5px}
+  .camera{top:84px}
+}
