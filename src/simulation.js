@@ -1,4 +1,5 @@
 import { options, rectangle, placement } from './campus.js';
+import { navigation } from './walking.js';
 
 export const VERSION=1;
 export const HOUR=60;
@@ -87,9 +88,13 @@ export function build(state,map,height,type,p){
   const error=placement(map,height,state.objects,type,p,state.cash);
   if(error) return {error};
   const option=options[type];
-  state.cash-=option.cost;
-  const item={...option,id:'new-'+state.nextId++,type,center:p,ring:rectangle(p,option.width,option.depth),
+  const item={...option,id:'new-'+state.nextId,type,center:p,ring:rectangle(p,option.width,option.depth),
     condition:100,level:1,stage:'construction',work:{start:state.minute,end:state.minute+option.days*DAY},reference:'New development'};
+  if(map.compact&&!navigation(map,state.objects.filter(b=>b.stage!=='demolished')).entrance(item)){
+    return {error:'Leave room for a walking connection to the campus.'};
+  }
+  state.cash-=option.cost;
+  state.nextId++;
   state.objects.push(item);
   state.news=item.name+' construction has started.';
   return {item};
@@ -110,11 +115,12 @@ export function act(state,b,action){
   else{b.stage=action;b.work={start:state.minute,end:state.minute+quote.days*DAY};state.news=b.name+' is temporarily closed.';}
   return '';
 }
-export function loadState(storage,objects) {
+const saveKey=legacy=>legacy?'utarsim-v1':'utarsim-modern-v1';
+export function loadState(storage,objects,legacy=true) {
   try {
-    const data=JSON.parse(storage.getItem('utarsim-v1'));
+    const data=JSON.parse(storage.getItem(saveKey(legacy)));
     if(data?.version===VERSION&&Array.isArray(data.objects)&&Array.isArray(data.cohorts)&&Number.isFinite(data.minute)&&Number.isFinite(data.cash)) return data;
   } catch { /* Storage may be unavailable. */ }
   return newState(objects);
 }
-export const saveState=(storage,state)=>storage.setItem('utarsim-v1',JSON.stringify(state));
+export const saveState=(storage,state,legacy=true)=>storage.setItem(saveKey(legacy),JSON.stringify(state));

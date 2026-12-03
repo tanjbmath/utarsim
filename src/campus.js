@@ -1,4 +1,5 @@
 import { project, midpoint, inside, extent, distance, nearestOnSegment } from './geography.js';
+import { inCampus } from './campus-frame.js';
 
 const catalog = [
   [403039202,'A','Heritage Hall','teaching',170,'Foundation teaching, admissions and UTAR Gallery.'],
@@ -33,8 +34,8 @@ export const siteDefinitions = [
   ['villas','Villas reserve',101.13100,4.32644,160,145]
 ].map(([id,name,lon,lat,width,depth])=>({id,name,center:project(lon,lat),width,depth}));
 export const options = {
-  housing:{name:'Student Residence',code:'NEW',width:34,depth:22,height:17,capacity:380,cost:420000,upkeep:220,days:5,description:'An additional residence for students who need accommodation.'},
-  teaching:{name:'Teaching Centre',code:'NEW',width:43,depth:27,height:13,capacity:360,cost:550000,upkeep:285,days:6,description:'Additional teaching space for future intakes.'}
+  housing:{name:'Student Residence',code:'NEW',model:'hotel',width:34,depth:22,height:17,capacity:380,cost:420000,upkeep:220,days:5,description:'An additional residence for students who need accommodation.'},
+  teaching:{name:'Teaching Centre',code:'NEW',model:'academy',width:43,depth:27,height:13,capacity:360,cost:550000,upkeep:285,days:6,description:'Additional teaching space for future intakes.'}
 };
 export const rectangle = ([x,z],width,depth) => [[x-width/2,z-depth/2],[x+width/2,z-depth/2],[x+width/2,z+depth/2],[x-width/2,z+depth/2]];
 // Game-only sidewalk connecting the condo access roads to the mapped arterial.
@@ -79,12 +80,50 @@ export function campusObjects(map) {
   return out;
 }
 
+const modernReserves=[
+  {id:'north',name:'North campus',center:[116,-737],width:190,depth:96},
+  {id:'west',name:'West campus',center:[-324,-365],width:118,depth:150},
+  {id:'south',name:'Westlake',center:[-740,625],width:170,depth:106}
+];
+export const expansionSites=map=>map.compact?modernReserves:siteDefinitions;
+
+const modernSites=[
+  ['B','Learning Commons','academy',62,42,23,['A','B','L']],
+  ['E','Science & Engineering','institute',86,45,30,['D','E']],
+  ['H','Business School','academy',80,48,28,['H','I']],
+  ['N','Arts & Computing','institute',71,53,29,['N','O']],
+  ['C','Student Centre','storefront',57,42,23,['C','K']],
+  ['G','Campus Library','storefront',42,35,24,['G'],[490,-355]],
+  ['F','University Office','villa',29,29,17,['F']],
+  ['J','Engineering Workshop','assembly',45,30,23,['J','J2']],
+  ['M','Great Hall','assembly',77,63,30,['M']],
+  ['MED','Teaching Hospital','clinic',58,51,27,['MED']],
+  ['SC','Sports Pavilion','storefront',22,54,13,['SC']],
+  ['WH','Westlake Residence','hotel',52,34,36,['WH','UNI','LC'],[-315,738]],
+  ['WV','Lakeside Residence','rowhouse',48,30,24,['WV','WC'],[-655,630]],
+  ['EG','East Gate','cottage',8,6,5,['EG'],[703,-87]],
+  ['SG','South Gate','cottage',8,6,5,['SG']]
+];
+export function modernCampusObjects(original) {
+  const byCode=new Map(original.map(item=>[item.code,item]));
+  return modernSites.map(([code,name,model,w,d,height,merged,location])=>{
+    const first=byCode.get(code), center=location??first.center;
+    const members=merged.map(id=>byCode.get(id));
+    return {...first,id:code,name,model,center,ring:rectangle(center,w,d),height,
+      capacity:members.reduce((total,item)=>total+item.capacity,0),
+      upkeep:members.reduce((total,item)=>total+item.upkeep,0),
+      description:members.map(item=>item.description).join(' '),
+      reference:'Modern campus'};
+  });
+}
+
 export function placement(map, height, buildings, type, p, cash) {
   const target=options[type];
   if(!target) return 'Choose a building first.';
   const ring=rectangle(p,target.width+6,target.depth+6);
   const [l,t,r,b]=extent(ring);
-  const inReserve=siteDefinitions.some(({center:[x,z],width,depth})=>l>=x-width/2&&r<=x+width/2&&t>=z-depth/2&&b<=z+depth/2);
+  if(map.compact&&!ring.every(q=>inCampus(q,2)))return 'Stay inside the playable campus.';
+  const inReserve=expansionSites(map).some(({center:[x,z],width,depth})=>l>=x-width/2&&r<=x+width/2&&t>=z-depth/2&&b<=z+depth/2);
   const reclaimed=buildings.some(item=>item.stage==='demolished'&&inside(p,item.ring)&&ring.every(q=>inside(q,item.ring)));
   if(!inReserve&&!reclaimed) return 'Choose open ground inside a marked reserve or a cleared site.';
   const probes=[p,...ring,...ring.map((a,i)=>midpoint([a,ring[(i+1)%ring.length]]))];
@@ -105,7 +144,7 @@ export function placement(map, height, buildings, type, p, cash) {
     for(let i=1;i<road.points.length;i++){
       const a=road.points[i-1], b=road.points[i];
       if(segmentsCrossBox(a,b,ring,inside)) return 'Keep the existing road or path clear.';
-      access=Math.min(access,distance(p,nearestOnSegment(p,a,b)));
+      if(!map.compact||map.connectedNodes.has(road.nodes[i-1]))access=Math.min(access,distance(p,nearestOnSegment(p,a,b)));
     }
   }
   if(access>125) return 'Move closer to an existing road or path.';

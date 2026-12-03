@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#18362f">
+  <meta name="theme-color" content="#526b4b">
   <meta name="description" content="Manage a stylised 3D university on the real terrain of Kampar, Perak.">
   <link rel="icon" href="data:,">
   <title>UTARsim · Kampar Campus</title>
@@ -11,29 +11,37 @@
 <body>
   <main id="app">
     <canvas id="scene" tabindex="0" aria-label="Interactive three-dimensional campus. Drag or use the arrow keys to pan."></canvas>
-    <div id="labels" aria-hidden="true"></div>
+    <div id="labels"></div>
     <div id="walker-marker" aria-hidden="true" hidden></div>
     <header class="top">
-      <div class="brand"><span class="brand-icon" aria-hidden="true">U</span><div><strong>UTAR<span>sim</span></strong><small>KAMPAR CAMPUS</small></div></div>
-      <div id="metrics" class="metrics" aria-label="Campus performance"></div>
-      <div class="clock"><strong id="clock">Day 1 · 07:00</strong><div class="speeds" aria-label="Simulation speed"><button data-speed="0" aria-label="Pause">Ⅱ</button><button data-speed="1" aria-label="Normal speed">1×</button><button data-speed="4" aria-label="Four times speed">4×</button><button data-speed="12" aria-label="Twelve times speed">12×</button><button data-speed="720" aria-label="Fast-forward time" title="Fast-forward time for construction and intakes">»</button></div></div>
+      <div class="brand"><span class="brand-icon" aria-hidden="true">U</span><div><strong>UTARsim</strong><small id="edition">Kampar · Modern Era</small></div></div>
+      <nav class="tabs" aria-label="Campus views">
+        <button class="wood treasury" data-tab="overview" aria-controls="panel" aria-label="Campus overview"><span class="symbol" aria-hidden="true">●</span><strong id="treasury">RM 1.85m</strong></button>
+        <button class="wood sky" data-tab="places" aria-controls="panel"><span class="symbol" aria-hidden="true">⌂</span>Places</button>
+        <button class="wood pine" data-tab="people" aria-controls="panel"><span class="symbol" aria-hidden="true">♟</span>People</button>
+        <button class="wood clay" data-tab="build" aria-controls="panel"><span class="symbol" aria-hidden="true">＋</span>Build</button>
+        <button class="wood pine gear" data-tab="settings" aria-controls="panel" aria-label="Campus settings" title="Campus settings">⚙</button>
+      </nav>
     </header>
-    <aside id="panel" class="panel" aria-label="Campus management">
-      <nav class="tabs" aria-label="Campus views"><button data-tab="overview">Overview</button><button data-tab="places">Places</button><button data-tab="people">People</button><button data-tab="build">Build</button></nav>
+    <aside id="panel" class="panel" aria-label="Campus management" hidden>
+      <button id="close-panel" class="wood clay close-panel" aria-label="Close campus panel">×</button>
       <div id="content"></div>
     </aside>
+    <div class="clock">
+      <strong id="clock">Day 1 · 07:35</strong>
+      <div class="speeds" aria-label="Simulation speed"><button data-speed="0" aria-label="Pause">Ⅱ</button><button data-speed="1" aria-label="Normal speed">1×</button><button data-speed="12" aria-label="Twelve times speed">12×</button><button data-speed="720" aria-label="Fast-forward time" title="Fast-forward for construction and intakes">»</button></div>
+    </div>
     <div class="camera">
-      <button id="north" aria-label="Orient north" title="Orient north"><span id="needle">↑</span><small>N</small></button>
-      <button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button>
-      <button id="rotate-left" aria-label="Rotate view left" title="Rotate view left">↶</button>
-      <button id="rotate-right" aria-label="Rotate view right" title="Rotate view right">↷</button>
-      <button id="home" aria-label="Reset to campus view" title="Reset to campus view">⌂</button>
+      <button class="wood paper" id="north" aria-label="Orient north" title="Orient north"><span id="needle">↑</span><small>N</small></button>
+      <button class="wood paper" id="rotate-left" aria-label="Rotate view left" title="Rotate view left">↶</button>
+      <button class="wood paper" id="rotate-right" aria-label="Rotate view right" title="Rotate view right">↷</button>
+      <button class="wood paper" id="zoom-in" aria-label="Zoom in">+</button><button class="wood paper" id="zoom-out" aria-label="Zoom out">−</button>
+      <button class="wood paper" id="home" aria-label="Reset to campus view" title="Reset to campus view">⌂</button>
     </div>
     <div class="footer-left">
-      <div class="map-card"><canvas id="minimap" width="380" height="240" aria-label="Campus map"></canvas></div>
-      <div class="credits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span> · </span><button id="credits">Credits</button></div>
+      <div class="map-card" id="map-card"><canvas id="minimap" width="320" height="220" aria-label="Campus map"></canvas></div>
+      <div class="map-controls"><button class="wood paper" id="toggle-map" aria-controls="map-card" aria-pressed="true">Map</button><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
     </div>
-    <div class="footer-right"><button id="toggle-labels" aria-pressed="true">Labels</button><button id="save">Save</button></div>
     <div id="placement-hint" hidden></div>
     <div id="toast" role="status"></div>
     <div id="loading" role="status"><div class="loader"></div><strong>Opening Kampar Campus</strong><span>Preparing terrain and buildings…</span></div>

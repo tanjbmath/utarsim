@@ -1,0 +1,122 @@
+[
+  {
+    "file": "depot.glb",
+    "creator": "Kenney",
+    "license": "CC0-1.0",
+    "pack": "City Kit (Industrial)",
+    "version": "2.0",
+    "source": "https://opengameart.org/content/city-kit-industrial",
+    "originalPath": "Models/GLB format/building-i.glb",
+    "sourceSha256": "12d9be598becf2b6d3758d23aba6c573ca2701fca5e77870d2ee5645647765ca",
+    "sha256": "96d90773f82fea2155db051011cc4d9ba53eede3893ddc90d4d98c987916bc3f",
+    "modifications": "Recolored and embedded the atlas. Geometry is unchanged."
+  },
+  {
+    "file": "cottage.glb",
+    "creator": "Kenney",
+    "license": "CC0-1.0",
+    "pack": "City Kit (Suburban)",
+    "version": "2.0",
+    "source": "https://opengameart.org/content/city-kit-suburban",
+    "originalPath": "Models/GLB format/building-type-b.glb",
+    "sourceSha256": "a964a10c51bb334be677657fd8fa483531974dd15b4243575990192818e2300e",
+    "sha256": "513d86bc2bd8bb90102cec3e89d8192eb6f37f1e8af5a7e43505b09b738ab3d2",
+    "modifications": "Recolored palette and embedded its texture. Geometry is unchanged."
+  },
+  {
+    "file": "rowhouse.glb",
+    "creator": "Kenney",
+    "license": "CC0-1.0",
+    "pack": "City Kit (Suburban)",
+    "version": "2.0",
+    "source": "https://opengameart.org/content/city-kit-suburban",
+    "originalPath": "Models/GLB format/building-type-f.glb",
+    "sourceSha256": "6f778f50d7f03c86f9a018e428cf8ffdd9e918df09954c0651d1c9559584a22b",
+    "sha256": "fc3891bacb89cc6a3649e8a77bf69e2f930b4cdcd72fdb4ca5060b31e1c2916e",
+    "modifications": "Recolored palette and embedded its texture. Geometry is unchanged."
+  },
+  {
+    "file": "villa.glb",
+    "creator": "Kenney",
+    "license": "CC0-1.0",
+    "pack": "City Kit (Suburban)",
+    "version": "2.0",
+    "source": "https://opengameart.org/content/city-kit-suburban",
+    "originalPath": "Models/GLB format/building-type-r.glb",
+    "sourceSha256": "9b76ee3b9061b680ca14fd8cc838d1d5ca91b959e02833254f15d9236b8b20b7",
+    "sha256": "5e0b2ce5c05a17a7724cb99211d5505f350f4621ba2933b0d15a0fbeea3eb4c4",
+    "modifications": "Recolored palette and embedded its texture. Geometry is unchanged."
+  },
+  {
+    "file": "hotel.glb",
+    "creator": "Kenney",
+    "license": "CC0-1.0",
+    "pack": "City Kit (Commercial)",
+    "version": "2.1",
+    "source": "https://opengameart.org/content/city-kit-commercial",
+    "originalPath": "Models/GLB format/building-e.glb",
+    "sourceSha256": "edbe5b49858a3c83e72d3cf496129c06082ef3a3d6005769f8883138e275b456",
+    "sha256": "a3db971105a40e14389c8e688f09f9783561edc346121bab01686e3c8a86e68b",
+    "modifications": "Recolored palette and embedded its texture. Geometry is unchanged."
+  },
+  {
+    "file": "clinic.glb",
+    "creator": "Kenney",
+    "license": "CC0-1.0",
+    "pack": "City Kit (Commercial)",
+    "version": "2.1",
+    "source": "https://opengameart.org/content/city-kit-commercial",
+    "originalPath": "Models/GLB format/building-k.glb",
+    "sourceSha256": "afd36f573b9d6a6a890675aa0fbe762b29efb6258f322990752d79d9f0da42c6",
+    "sha256": "4c7a99d518662fda8a76eec90acf5194effa6bea1ea7447168dd1b7b0c14523f",
+    "modifications": "Recolored palette and embedded its texture. Geometry is unchanged."
+  },
+  {
+    "file": "storefront.glb",
+    "creator": "Kenney",
+    "license": "CC0-1.0",
+    "pack": "City Kit (Commercial)",
+    "version": "2.1",
+    "source": "https://opengameart.org/content/city-kit-commercial",
+    "originalPath": "Models/GLB format/building-c.glb",
+    "sourceSha256": "f6887608a95a165503561730252c30506938803731c6546efca12bd47b1666bd",
+    "sha256": "557ac1c81f2a075adb5bdac0604a03bc45218ecca0598e30de6d89a83b98b58e",
+    "modifications": "Recolored palette and embedded its texture. Geometry is unchanged."
+  },
+  {
+    "file": "assembly.glb",
+    "creator": "Kenney",
+    "license": "CC0-1.0",
+    "pack": "City Kit (Industrial)",
+    "version": "2.0",
+    "source": "https://opengameart.org/content/city-kit-industrial",
+    "originalPath": "Models/GLB format/building-k.glb",
+    "sourceSha256": "ae0692f7a9fa20bb4ae6cc4deb56d5e1919b1ba2188a1f282295ab2be5e9645d",
+    "sha256": "ae109c8a9a2cf4e437af5fec8f4a4074a445df0e01a292cfaacde873dff3a741",
+    "modifications": "Recolored palette and embedded its texture. Geometry is unchanged."
+  },
+  {
+    "file": "academy.glb",
+    "creator": "Kenney",
+    "license": "CC0-1.0",
+    "pack": "City Kit (Industrial)",
+    "version": "2.0",
+    "source": "https://opengameart.org/content/city-kit-industrial",
+    "originalPath": "Models/GLB format/building-a.glb",
+    "sourceSha256": "0e6ef8eb1e1bdbb9d06b5496b5daf3066e00eaf74b3fcd61b74072116a1c86cf",
+    "sha256": "2dfc7ba48d1db44115203d53444f57be4ad4da4cf11d3c85a5fc8e6d2ac111d1",
+    "modifications": "Recolored palette and embedded its texture. Geometry is unchanged."
+  },
+  {
+    "file": "institute.glb",
+    "creator": "Kenney",
+    "license": "CC0-1.0",
+    "pack": "City Kit (Industrial)",
+    "version": "2.0",
+    "source": "https://opengameart.org/content/city-kit-industrial",
+    "originalPath": "Models/GLB format/building-o.glb",
+    "sourceSha256": "eec5728a268e122da91fa2cc4ed571a0b12e2cdd5c200828ab0d4f31ab1c8765",
+    "sha256": "350ce03fdff4d752388836356c7fc74fb86a72fd2898dd5fbdd1a68c4cb8416a",
+    "modifications": "Recolored palette and embedded its texture. Geometry is unchanged."
+  }
+]

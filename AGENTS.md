@@ -79,6 +79,8 @@
 
 ## Actual Kampar terrain and connected playable area
 
+- For the Modern Campus revision, use the play boundary derived from the 2026-12-03 screenshot and keep the existing terrain elevations, lake shapes and connected Westlake area within that frame. Modern buildings may consolidate multiple blocks and use new footprints, with roads and entrances adjusted to fit. The original campus layout is retained as a separate option for its existing saves.
+
 - Base the initial map on the actual terrain and geographical layout of UTAR Kampar. Preserve recognisable landforms, elevation changes, major water features, greenery, campus organisation, and circulation.
 - Do not substitute a generic flat campus or random building layout for the actual campus geography.
 - Verify terrain, building locations, roads, paths, water features, and hostel-area connections against reliable maps, elevation data, official material, or authorised references before presenting them as geographically accurate.

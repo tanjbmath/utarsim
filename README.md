@@ -1,16 +1,16 @@
 # UTARsim
 
-[Play UTARsim in your browser](https://tanjbmath.github.io/utarsim/)
+[Play UTARsim in your browser](https://utarsim.vercel.app/)
 
-Start with an operating university on the mapped terrain of Kampar, Perak. Explore the academic loop, lakes, sports grounds, hospital and student accommodation districts. Inspect a building or a walking student by clicking on it.
+Manage an operating university on the mapped terrain of Kampar, Perak. The Modern Campus covers the university loop, nearby lakes and Westlake residences, with consolidated buildings and a redesigned walking network.
 
-The first intake starts on Day 13. Look at **Overview** to find the limiting resource, then use **Build → Teaching Centre → North campus reserve** to expand teaching capacity. Place the building where the preview turns green. Use **»** to fast-forward through construction and pause to inspect its stages. The dashboard updates the intake forecast and running costs when the building opens. Saves are stored in the browser.
+The first intake starts on Day 13. Select the cash balance for the intake forecast and daily finances. To expand teaching capacity, select **Build**, choose **Teaching Centre**, visit **North campus** and place the building where the preview turns green. Use **»** to advance construction. Capacity and running costs update when the centre opens.
 
-Left-drag or drag with one finger to move the map. Right-drag or use the rotate buttons to change the angle, and scroll or pinch to zoom. You can also drag on the minimap. **Places** opens the building directory and the maintenance, renovation, upgrade and demolition controls.
+Drag to pan, right-drag or use the rotate buttons to orbit, and scroll or pinch to zoom. Select a map marker or use **Places** to inspect a facility. Its single panel holds maintenance, renovation, upgrade and demolition. Projects temporarily close affected capacity and show construction stages in the world.
 
-Open **People** to see representative students, lecturers, administrators, service workers and visitors on scheduled trips. At **1×**, walkers move at walking pace. **Find a walker** starts following a person, and **Play at 1×** resumes a paused trip. Selecting a coloured marker lets you inspect its route and choose **Follow walker**. Drag the map or select a faster clock setting to stop following. Active trips are reconstructed from the campus clock and available facilities when a save opens.
+Select a citizen or use **People → Find a walker** to follow a scheduled trip. A pedestrian travels between an entrance, residence or facility and their destination. Drag the map to take over the camera. The clock starts at **1×** and can be paused with Space.
 
-Use **Upgrade** in a building’s inspector to add a visible upper level. The site shows scaffolding, the frame of the new level, and exterior finishing. When it reopens, the new level and its higher capacity stay with the building, including after a reload.
+Saves stay in the browser on the site where they were created. If an original save is present on that site, **Settings → Open original save** loads its larger campus. The Modern Campus uses its own save.
 
 ## Development
 
@@ -24,6 +24,6 @@ npm run build
 npm run preview
 ```
 
-GitHub Actions runs the regression checks and builds the static site on pushes to `main`. GitHub Pages uses GitHub Actions as its publishing source. No server or account is needed to play.
+Vercel deploys production from `main` in [the linked project](https://vercel.com/junbin89-1532/utarsim). It builds the static site into `dist`. GitHub Actions runs the tests and build for pushes to `main` and pull requests.
 
 The campus model and its known geographic approximations are described in [Map sources](docs/map-sources.md). The [asset register](public/ASSET-CREDITS.md) lists the reused models and their licences.

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .cache/
+.vercel/
 test-results/
 dem-source.tif
 osm-source.json
