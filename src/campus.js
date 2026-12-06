@@ -89,7 +89,7 @@ export function accessLink(map,buildings,type,p){
     for(let i=1;i<road.points.length;i++){
       const q=nearestOnSegment(p,road.points[i-1],road.points[i]);
       const door=[Math.max(p[0]-width/2,Math.min(q[0],p[0]+width/2)),Math.max(p[1]-depth/2,Math.min(q[1],p[1]+depth/2))];
-      candidates.push({road:q,door,nodes:road.nodes.slice(i-1,i+1),length:distance(q,door)});
+      candidates.push({road:q,door,nodes:road.nodes.slice(i-1,i+1),roadType:road.type,length:distance(q,door)});
     }
   }
   const cleared=new Set(buildings.filter(b=>b.stage==='demolished').map(b=>Number(b.sourceBuilding??b.id)));
@@ -101,6 +101,19 @@ export function accessLink(map,buildings,type,p){
     if(!blockers.some(b=>corridor.some(([a,d])=>segmentsCrossBox(a,d,b.ring,inside))))return c;
   }
   return null;
+}
+export function restoreAccessLinks(map,buildings){
+  for(const item of buildings){
+    if(item.code!=='NEW'||!Object.hasOwn(options,item.type)||item.stage==='demolished')continue;
+    const link=item.accessLink;
+    if(!link){
+      item.accessLink=accessLink(map,buildings.filter(other=>other!==item),item.type,item.center);
+    }else if(!link.roadType){
+      const [a,b]=link.nodes;
+      const source=[...map.roads,plannedWalkway].find(road=>road.nodes.some((n,i)=>n===a&&road.nodes[i+1]===b));
+      if(source)link.roadType=source.type;
+    }
+  }
 }
 export function placement(map, height, buildings, type, p, cash) {
   const target=options[type];

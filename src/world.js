@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { campusPlanting, lakeMaterial } from './landscape.js';
 import { loadCampusMaterials, planarUV, roofAxis } from './materials.js';
-import { streetSurfaces } from './streets.js';
+import { streetSurfaces, streetFinish } from './streets.js';
 import { blockCharacters } from './characters.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { distance, elevationSampler, extent, inside, midpoint, project } from './geography.js';
@@ -448,8 +448,9 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
     ground.receiveShadow=true;layers.ground.add(ground);
   }
   const streets=streetSurfaces([...map.roads,plannedWalkway],height);
-  for(const [key,finish] of Object.entries({curbs:0xbbbab0,asphalt:materials.asphalt,pavers:materials.pavers,
-    cycle:0x6e9f8d,sand:0xd3c6a2,white:0xdfdecb,crossings:0xf5efdb})){
+  const streetMaterials={curbs:0xbbbab0,asphalt:materials.asphalt,pavers:materials.pavers,
+    cycle:0x6e9f8d,sand:0xd3c6a2,white:0xdfdecb,crossings:0xf5efdb};
+  for(const [key,finish] of Object.entries(streetMaterials)){
     addVertices(layers.roads,streets[key],finish);
   }
   const grounds=[];
@@ -566,7 +567,7 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
         const {road:start,door}=item.accessLink;
         const points=Array.from({length:41},(_,i)=>start.map((v,j)=>v+(door[j]-v)*i/40));
         const paving=[];ribbon(points,3.2,height,.46,paving);
-        road=addVertices(mesh,paving,materials.asphalt);
+        road=addVertices(mesh,paving,streetMaterials[streetFinish(item.accessLink.roadType)]);
         if(item.stage==='construction'){
           barrier=new T.Group();mesh.add(barrier);
           for(const x of [-1.7,1.7]){

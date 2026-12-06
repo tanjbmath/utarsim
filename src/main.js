@@ -464,7 +464,7 @@ async function start(){
   const [vectors,terrain]=await Promise.all([source('osm-kampar.json'),source('elevation-kampar.json')]);
   map=vectors;
   const objects=campusObjects(map);
-  state=loadState(localStorage,objects);
+  state=loadState(localStorage,objects,map);
   world=await makeWorld(canvas,map,terrain,objects,pick);
   const mini=minimap(terrain);
   initLabels();bind();setSpeed(state.clockSpeed??1);hud();drawPanel();world.sync(state);world.render(state);moveLabels();mini();

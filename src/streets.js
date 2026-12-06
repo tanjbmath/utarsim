@@ -2,6 +2,11 @@ import { distance } from './geography.js';
 
 export const roadWidths={primary:13,secondary:10,tertiary:9,tertiary_link:6.6,unclassified:7,residential:6,service:4,track:2.8,footway:1.7,path:1.6,pedestrian:3.5,steps:2,cycleway:2.4};
 const footTypes=new Set(['footway','path','pedestrian','steps','cycleway']);
+export function streetFinish(type){
+  if(type==='cycleway')return 'cycle';
+  if(type==='path')return 'sand';
+  return footTypes.has(type)?'pavers':'asphalt';
+}
 const unit=(x,z)=>{const l=Math.hypot(x,z)||1;return [x/l,z/l];};
 function sections(points){
   return points.map((p,i)=>{
@@ -49,7 +54,7 @@ export function streetSurfaces(roads,height){
       if(len<.01)continue;
       const idA=road.nodes[i-1],idB=road.nodes[i];
       if(foot){
-        const surface=road.type==='cycleway'?result.cycle:road.type==='track'||road.type==='path'?result.sand:result.pavers;
+        const surface=result[streetFinish(road.type)];
         band(surface,a,b,-half,half,height,.34);
       }else{
         band(result.curbs,a,b,-half-.7,half+.7,height,.245);

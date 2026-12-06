@@ -1,4 +1,4 @@
-import { options, rectangle, placement, accessLink } from './campus.js';
+import { options, rectangle, placement, accessLink, restoreAccessLinks } from './campus.js';
 
 import { admissions, programmeBudget, programmes, updateProgrammes } from './programmes.js';
 
@@ -191,11 +191,12 @@ export function act(state,b,action){
   else{b.stage=action;b.work={start:state.minute,end:state.minute+quote.days*DAY};state.news=b.name+' is temporarily closed.';}
   return '';
 }
-export function loadState(storage,objects) {
+export function loadState(storage,objects,map) {
   try {
     const data=JSON.parse(storage.getItem('utarsim-v1'));
     if([1,VERSION].includes(data?.version)&&Array.isArray(data.objects)&&Array.isArray(data.cohorts)&&Number.isFinite(data.minute)&&Number.isFinite(data.cash)) {
       const defaults=baseline();
+      if(map)restoreAccessLinks(map,data.objects);
       return {...defaults,...data,policy:{...defaults.policy,...data.policy},version:VERSION};
     }
   } catch { /* Storage may be unavailable. */ }
