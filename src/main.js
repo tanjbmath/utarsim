@@ -367,7 +367,7 @@ function bind(){
     get('mini-toggle').setAttribute('aria-expanded',!hidden);get('mini-toggle').setAttribute('aria-label',(hidden?'Expand':'Collapse')+' regional map');
   };
   get('help').onclick=()=>{
-    dialog.innerHTML='<h2>Playing UTARsim</h2><p>Run a university on the mapped terrain of Kampar. Balance classrooms, staff and housing to welcome the next intake on Day '+(state.nextIntake+1)+'.</p><p>Drag to pan, right-drag to rotate and scroll or pinch to zoom. Select a facility or a pedestrian to inspect it. Space pauses the clock.</p><p>Use Build to place facilities on open campus land or in an expansion reserve. Policies shows your budgets, research and graduate outcomes. Your game saves in this browser.</p><form method="dialog"><button class="primary wide">Back to campus</button></form>';
+    dialog.innerHTML='<h2>Playing UTARsim</h2><p>Run a university on the mapped terrain of Kampar. Balance classrooms, staff and housing to welcome the next intake on Day '+(state.nextIntake+1)+'.</p><p>On touchscreens, drag with one finger to pan, twist two fingers to rotate, and pinch to zoom. With a mouse, drag to pan, right-drag to rotate, and scroll to zoom. Select a facility or a pedestrian to inspect it. Space pauses the clock.</p><p>Use Build to place facilities on open campus land or in an expansion reserve. Policies shows your budgets, research and graduate outcomes. Your game saves in this browser.</p><form method="dialog"><button class="primary wide">Back to campus</button></form>';
     dialog.showModal();
   };
   content.addEventListener('click',e=>{

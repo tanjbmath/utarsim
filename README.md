@@ -12,7 +12,7 @@ Run an operating university on the mapped terrain of Kampar, Perak. Welcome inco
 - **People** shows representative students, lecturers, administrators, service workers and visitors. Inspect or follow a traveller to see their name, activity, origin, destination and remaining travel time. The simulation reconstructs trips from the clock and operating facilities. Leased student bicycles use eligible streets and cycleways. Riders push bicycles along pedestrian links.
 - **Policies** controls tuition, aid, staff support, research time, bicycle leases and faculty recruitment. The **Academics** section lets you develop specialist programmes and phase them out while existing cohorts finish. **Outcomes** tracks research, graduates and institutional prestige.
 
-Drag to pan, right-drag to rotate and scroll or pinch to zoom. The compass, zoom buttons, district selector and draggable regional map provide alternate controls. On small screens, use the minus button to collapse the management panel. Space pauses or resumes time. The fast-forward button runs at 720 simulated minutes per real second. Speed and campus progress are saved in this browser, including previous-version campus saves.
+On touchscreens, drag with one finger to pan, twist two fingers to rotate, and pinch to zoom. With a mouse, drag to pan, right-drag to rotate, and scroll to zoom. The compass, zoom buttons, district selector and draggable regional map provide alternate controls. On small screens, use the minus button to collapse the management panel. Space pauses or resumes time. The fast-forward button runs at 720 simulated minutes per real second. Speed and campus progress are saved in this browser, including previous-version campus saves.
 
 ## First intake
 

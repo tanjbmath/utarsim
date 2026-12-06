@@ -648,6 +648,31 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
     return point?[point.x,point.z]:null;
   }
   let down=null;
+  function rotate(amount){
+      const offset=camera.position.clone().sub(controls.target);
+      offset.applyAxisAngle(new T.Vector3(0,1,0),amount);
+      camera.position.copy(controls.target).add(offset);controls.update();
+    }
+  // OrbitControls handles pan and pinch. Track the line between the two
+  // contacts separately so a twist can rotate during the same gesture.
+  const contacts=new Map();
+  function touchAngle(){
+    if(contacts.size!==2)return null;
+    const [a,b]=contacts.values(),dx=b.clientX-a.clientX,dy=b.clientY-a.clientY;
+    return Math.hypot(dx,dy)<12?null:Math.atan2(dy,dx);
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch')contacts.set(e.pointerId,e);
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!contacts.has(e.pointerId))return;
+    const before=touchAngle();contacts.set(e.pointerId,e);
+    const after=touchAngle();
+    if(before!==null&&after!==null&&before!==after)rotate(Math.atan2(Math.sin(after-before),Math.cos(after-before)));
+  });
+  for(const event of ['pointerup','pointercancel','lostpointercapture']){
+    canvas.addEventListener(event,e=>contacts.delete(e.pointerId));
+  }
   const pointerIds=new Set();
   canvas.addEventListener('pointerdown',e=>{
     pointerIds.add(e.pointerId);
@@ -696,11 +721,7 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
       following=walker;centreWalker(walker);
     },
     stopFollowing(){following=null;},
-    rotate(amount){
-      const offset=camera.position.clone().sub(controls.target);
-      offset.applyAxisAngle(new T.Vector3(0,1,0),amount);
-      camera.position.copy(controls.target).add(offset);controls.update();
-    },
+    rotate,
     streetView,
     streetEntrance(item){
       const door=nav.entrance(item)??item.center;
