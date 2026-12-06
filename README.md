@@ -7,7 +7,7 @@ Run an operating university on the mapped terrain of Kampar, Perak. Welcome inco
 ## Playing
 
 - **Overview** shows teaching and hostel utilisation, staff morale, the next intake and daily cash flow. Click the cash-flow row to see tuition, accommodation income and itemised expenses.
-- **Build** offers teaching centres, residences, student commons and research institutes. Select a facility, jump to a reserve and inspect the full-size placement model and click a valid green footprint. Costs are charged immediately. Capacity and upkeep begin when construction finishes.
+- **Build** offers teaching centres, residences, student commons and research institutes. Select a facility, choose empty campus land or jump to a reserve, inspect the full-size placement model and click a valid green footprint. Costs are charged immediately. Capacity and upkeep begin when construction finishes.
 - **Facilities** lets you find, maintain, renovate, upgrade or demolish a building. Upgrades temporarily close the facility, then add a visible storey, 18% capacity and 12% upkeep. Demolition frees the site after clearance.
 - **People** shows representative students, lecturers, administrators, service workers and visitors. Inspect or follow a traveller to see their name, activity, origin, destination and remaining travel time. The simulation reconstructs trips from the clock and operating facilities. Leased student bicycles use eligible streets and cycleways. Riders push bicycles along pedestrian links.
 - **Policies** controls tuition, aid, staff support, research time, bicycle leases and faculty recruitment. The **Academics** section lets you develop specialist programmes and phase them out while existing cohorts finish. **Outcomes** tracks research, graduates and institutional prestige.
@@ -35,3 +35,5 @@ npm run preview
 GitHub Actions runs the regression checks and builds the static site on pushes to `main`. GitHub Pages uses GitHub Actions as its publishing source. No server or account is needed to play.
 
 The campus model and its known geographic approximations are described in [Map sources](docs/map-sources.md). The [asset register](public/ASSET-CREDITS.md) lists the reused models and their licences.
+
+Vacant land inside the mapped campus boundary and the expansion reserves supports development where the footprint and an access connection fit. During construction, crews pave the access spur from the existing network. Site crews also appear during upgrades, renovations and demolition. Work advances with the campus clock.

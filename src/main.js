@@ -172,7 +172,7 @@ function places(){
   return '<div class="eyebrow">Campus directory</div><h2>Explore places</h2><div class="filters"><input id="search" placeholder="Find a building…" aria-label="Find a building" value="'+esc(search)+'"><select id="filter" aria-label="Filter buildings">'+groups.map(([k,v])=>'<option value="'+k+'" '+(k===filter?'selected':'')+'>'+v+'</option>').join('')+'</select></div><div id="facilities">'+facilityList()+'</div>';
 }
 function buildPanel(){
-  return '<div class="eyebrow">Campus planning</div><h2>Develop the campus</h2><p class="sub">Choose a building, then place it on suitable ground inside a green reserve.</p>'+
+  return '<div class="eyebrow">Campus planning</div><h2>Develop the campus</h2><p class="sub">Choose a building, then place it on suitable ground on open campus land or in a reserve.</p>'+
     '<div class="catalogue">'+['teaching','housing','services','research'].map(id=>{
       const o=options[id];
       return '<button class="catalogue-item" aria-pressed="'+(tool===id)+'" data-tool="'+id+'"><img alt="" width="150" height="91" src="'+import.meta.env.BASE_URL+'facilities/'+id+'.webp"><strong>'+o.name+'</strong><span>+'+number(o.capacity)+' '+capacityUnit[id]+'</span><b>'+cash(o.cost)+'</b><small>'+o.days+' days · '+cash(o.upkeep)+'/day</small></button>';
@@ -367,7 +367,7 @@ function bind(){
     get('mini-toggle').setAttribute('aria-expanded',!hidden);get('mini-toggle').setAttribute('aria-label',(hidden?'Expand':'Collapse')+' regional map');
   };
   get('help').onclick=()=>{
-    dialog.innerHTML='<h2>Playing UTARsim</h2><p>Run a university on the mapped terrain of Kampar. Balance classrooms, staff and housing to welcome the next intake on Day '+(state.nextIntake+1)+'.</p><p>Drag to pan, right-drag to rotate and scroll or pinch to zoom. Select a facility or a pedestrian to inspect it. Space pauses the clock.</p><p>Use Build to place facilities in an expansion reserve. Policies shows your budgets, research and graduate outcomes. Your game saves in this browser.</p><form method="dialog"><button class="primary wide">Back to campus</button></form>';
+    dialog.innerHTML='<h2>Playing UTARsim</h2><p>Run a university on the mapped terrain of Kampar. Balance classrooms, staff and housing to welcome the next intake on Day '+(state.nextIntake+1)+'.</p><p>Drag to pan, right-drag to rotate and scroll or pinch to zoom. Select a facility or a pedestrian to inspect it. Space pauses the clock.</p><p>Use Build to place facilities on open campus land or in an expansion reserve. Policies shows your budgets, research and graduate outcomes. Your game saves in this browser.</p><form method="dialog"><button class="primary wide">Back to campus</button></form>';
     dialog.showModal();
   };
   content.addEventListener('click',e=>{
@@ -413,7 +413,7 @@ function bind(){
       }
     }
     if(b.dataset.tool){
-      tool=b.dataset.tool;world.ghost(null);world.setBuild(true);hint.hidden=false;hint.textContent='Choose a spot inside a green reserve.';drawPanel();
+      tool=b.dataset.tool;world.ghost(null);world.setBuild(true);hint.hidden=false;hint.textContent='Choose a spot on open campus land or in a reserve.';drawPanel();
     }
     if(b.dataset.site){
       const site=siteDefinitions.find(s=>s.id===b.dataset.site);world.focus(site.center,4.1,true);

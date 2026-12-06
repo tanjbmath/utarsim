@@ -32,6 +32,11 @@ export function navigation(map,cycling=false) {
   const access=new Map();
   const projects=(object)=>{
     if(access.has(object.id))return access.get(object.id);
+    if(object.accessLink){
+      const {nodes:[a,b],door,road:projection,length:cost}=object.accessLink;
+      const link=segments.find(s=>s.a===a&&s.b===b);
+      if(link){const entry=[{...link,door,projection,cost}];access.set(object.id,entry);return entry;}
+    }
     const max=125;
     const candidates=[];
     for(const s of segments){

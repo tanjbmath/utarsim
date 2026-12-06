@@ -1,4 +1,4 @@
-import { options, rectangle, placement } from './campus.js';
+import { options, rectangle, placement, accessLink } from './campus.js';
 
 import { admissions, programmeBudget, programmes, updateProgrammes } from './programmes.js';
 
@@ -170,7 +170,7 @@ export function build(state,map,height,type,p){
   const option=options[type];
   state.cash-=option.cost;
   const item={...option,id:'new-'+state.nextId++,type,center:p,ring:rectangle(p,option.width,option.depth),
-    condition:100,level:1,stage:'construction',work:{start:state.minute,end:state.minute+option.days*DAY},reference:'New development'};
+    accessLink:accessLink(map,state.objects,type,p),condition:100,level:1,stage:'construction',work:{start:state.minute,end:state.minute+option.days*DAY},reference:'New development'};
   state.objects.push(item);
   state.news=item.name+' construction has started.';
   return {item};

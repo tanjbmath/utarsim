@@ -4,7 +4,7 @@ import * as T from 'three';
 const skin=[0xe9b18a,0xb97d56,0xd59c72,0xf3c7a1,0x996744];
 const hair=[0x302b31,0x4c352d,0x292e36,0x654635];
 const shirts=[0xee805e,0x4a9c99,0x709ddb,0xffbe5d,0x9486c5,0x8fba70];
-const uniforms={lecturer:0x6d87b0,administrator:0x977ba9,service:0xf3ac49,visitor:0x65a184};
+const uniforms={crew:0xf18724,lecturer:0x6d87b0,administrator:0x977ba9,service:0xf3ac49,visitor:0x65a184};
 const trousers=[0x384b66,0x52646b,0x625875];
 
 export function blockCharacters(layer,limit=42){
@@ -51,6 +51,13 @@ export function blockCharacters(layer,limit=42){
         cuboid(bikeX,.73,.44,.09,.87,.09,0xa8c7c6,-.16);
         cuboid(bikeX,1.14,.38,.55,.07,.08,0x354448);
         cuboid(bikeX,.80,-.16,.24,.08,.24,0x354448);
+      }
+      if(walker.role==='crew'){
+        cuboid(0,1.81,0,.56,.09,.53,0xffbb32);
+        cuboid(0,1.90,-.01,.44,.17,.39,0xffcc40);
+        cuboid(0,1.05,.174,.54,.10,.025,0xf5ee98);
+        cuboid(.36,.95,.20,.065,.68,.065,0x78543a,-.72+step);
+        cuboid(.36,1.20,.08,.34,.09,.12,0x59626a,-.72+step);
       }
       if(walker.role==='student'){
         cuboid(0,1.04,-.22,.40,.44,.18,0x405267);

@@ -7,8 +7,8 @@ import { streetSurfaces } from './streets.js';
 import { blockCharacters } from './characters.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { distance, elevationSampler, extent, inside, midpoint, project } from './geography.js';
-import { options, siteDefinitions, rectangle, plannedWalkway } from './campus.js';
-import { visualStage } from './simulation.js';
+import { options, siteDefinitions, rectangle, plannedWalkway, campusBoundary } from './campus.js';
+import { progress, visualStage } from './simulation.js';
 import { navigation, onRoute } from './walking.js';
 import { architectureFor, buildingForm, entranceEdge, exterior, podiumHeight, roofFinish, roofProfile, upgradeFinish, upgradeFrame } from './architecture.js';
 import { activeWalkers, movementPlan, movementKey, roles } from './people.js';
@@ -476,8 +476,7 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
     }
   }
   groupedBoxes(layers.ground,streetFurniture);
-  for(const site of siteDefinitions){
-    const ring=rectangle(site.center,site.width,site.depth);
+  for(const ring of [campusBoundary(map),...siteDefinitions.map(site=>rectangle(site.center,site.width,site.depth))].filter(r=>r.length)){
     const overlay=new T.Mesh(polygonSurface(ring,height,.37),new T.MeshBasicMaterial({color:0x9fe1a2,transparent:true,opacity:.19,side:T.DoubleSide,depthWrite:false}));
     layers.reserves.add(overlay);
     const outline=[];ribbon([...ring,ring[0]],1.3,height,.40,outline);addVertices(layers.reserves,outline,0x479c70);
@@ -562,7 +561,23 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
       if(old){old.removeFromParent();old.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.material?.transparent)m.material.dispose();if(m.geometry&&m.geometry!==unitBox)m.geometry.dispose();});}
       if(stage==='demolished'){meshes.set(item.id,{signature});continue;}
       const mesh=modelBuilding(item,stage,height,nav.entrance(item),materials,signs);layers.buildings.add(mesh);
-      meshes.set(item.id,{signature,mesh});
+      let road,crew,barrier;
+      if(item.accessLink){
+        const {road:start,door}=item.accessLink;
+        const points=Array.from({length:41},(_,i)=>start.map((v,j)=>v+(door[j]-v)*i/40));
+        const paving=[];ribbon(points,3.2,height,.46,paving);
+        road=addVertices(mesh,paving,materials.asphalt);
+        if(item.stage==='construction'){
+          barrier=new T.Group();mesh.add(barrier);
+          for(const x of [-1.7,1.7]){
+            box(barrier,x,.08,0,.6,.15,.6,0x413c34);
+            box(barrier,x,.48,0,.28,.85,.28,0xf28c34);
+            box(barrier,x,.60,0,.30,.16,.30,0xfaf1ce);
+          }
+        }
+      }
+      if(item.work)crew=blockCharacters(mesh,4);
+      meshes.set(item.id,{signature,mesh,road,crew,barrier});
     }
   }
   let lastRouteKey='', trips=[], walkers=[], selectedWalker=null;
@@ -718,6 +733,34 @@ export async function makeWorld(canvas,map,terrain,initial,onSelect){
       if(!renderDirty&&renderedMinute===state.minute&&renderedZoom===camera.zoom)return;
       syncCamera();
       updateAgents(state);
+      for(const item of state.objects){
+        const record=meshes.get(item.id);
+        if(!record?.crew&&!record?.road)continue;
+        const fraction=progress(state,item),paved=item.stage==='construction'?Math.min(1,fraction/.70):1;
+        if(record.road)record.road.geometry.setDrawRange(0,6*Math.floor(record.road.geometry.attributes.position.count*paved/6));
+        if(record.barrier){
+          const {road,door}=item.accessLink,dx=door[0]-road[0],dz=door[1]-road[1];
+          const x=road[0]+paved*dx,z=road[1]+paved*dz;
+          record.barrier.position.set(x,height(x,z)+.47,z);
+          record.barrier.rotation.y=Math.atan2(dx,dz);record.barrier.visible=paved<1;
+        }
+        if(!record.crew)continue;
+        const link=item.accessLink,crew=[];
+        for(let i=0;i<4;i++){
+          const edge=item.ring[Math.floor(item.ring.length*i/4)],end=item.ring[(Math.floor(item.ring.length*i/4)+1)%item.ring.length];
+          let x=(edge[0]+end[0])/2,z=(edge[1]+end[1])/2;
+          const dx=x-item.center[0],dz=z-item.center[1],len=Math.hypot(dx,dz)||1;
+          x+=dx/len*1.8;z+=dz/len*1.8;
+          const roadwork=link&&item.stage==='construction'&&i<2&&paved<1;
+          if(roadwork){const t=Math.max(0,paved-.035*i);x=link.road[0]+(link.door[0]-link.road[0])*t+i;z=link.road[1]+(link.door[1]-link.road[1])*t;}
+          else if(link&&item.stage==='construction'&&fraction<.08){
+            const t=fraction/.08;
+            x=link.road[0]*(1-t)+x*t;z=link.road[1]*(1-t)+z*t;
+          }
+          crew.push({x,z,index:i,role:'crew',rotation:Math.atan2(-dx,-dz),progress:state.minute*.2,route:{metres:1}});
+        }
+        record.crew(crew,height,Math.max(1,Math.min(3.4,9/camera.zoom)));
+      }
       const hour=state.minute%1440/60;
       const daylight=T.MathUtils.smoothstep(hour,5.7,7.5)*(1-T.MathUtils.smoothstep(hour,17.7,19.6));
       skyLight.intensity=.68+daylight*.89;

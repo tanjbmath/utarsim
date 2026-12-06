@@ -81,6 +81,27 @@ export function campusObjects(map) {
   return out;
 }
 
+export const campusBoundary=map=>map.boundaries.find(area=>area.id===403049605)?.ring??[];
+export function accessLink(map,buildings,type,p){
+  const {width,depth}=options[type],candidates=[];
+  for(const road of [...map.roads,plannedWalkway]){
+    if(road.bridge||road.foot==='no'||(['private','no'].includes(road.access)&&road.foot!=='yes')||['primary','primary_link','steps'].includes(road.type))continue;
+    for(let i=1;i<road.points.length;i++){
+      const q=nearestOnSegment(p,road.points[i-1],road.points[i]);
+      const door=[Math.max(p[0]-width/2,Math.min(q[0],p[0]+width/2)),Math.max(p[1]-depth/2,Math.min(q[1],p[1]+depth/2))];
+      candidates.push({road:q,door,nodes:road.nodes.slice(i-1,i+1),length:distance(q,door)});
+    }
+  }
+  const cleared=new Set(buildings.filter(b=>b.stage==='demolished').map(b=>Number(b.sourceBuilding??b.id)));
+  const blockers=[...map.water,...map.areas.filter(a=>['wetland','pitch','sports_centre'].includes(a.kind)),
+    ...map.buildings.filter(b=>!cleared.has(b.id)),...buildings.filter(b=>b.stage!=='demolished')];
+  for(const c of candidates.sort((a,b)=>a.length-b.length)){
+    const dx=(c.door[0]-c.road[0])/Math.max(.01,c.length),dz=(c.door[1]-c.road[1])/Math.max(.01,c.length);
+    const corridor=[-1,0,1].map(k=>[c.road,c.door].map(([x,z])=>[x-dz*k*1.6,z+dx*k*1.6]));
+    if(!blockers.some(b=>corridor.some(([a,d])=>segmentsCrossBox(a,d,b.ring,inside))))return c;
+  }
+  return null;
+}
 export function placement(map, height, buildings, type, p, cash) {
   const target=options[type];
   if(!target) return 'Choose a building first.';
@@ -88,7 +109,9 @@ export function placement(map, height, buildings, type, p, cash) {
   const [l,t,r,b]=extent(ring);
   const inReserve=siteDefinitions.some(({center:[x,z],width,depth})=>l>=x-width/2&&r<=x+width/2&&t>=z-depth/2&&b<=z+depth/2);
   const reclaimed=buildings.some(item=>item.stage==='demolished'&&inside(p,item.ring)&&ring.every(q=>inside(q,item.ring)));
-  if(!inReserve&&!reclaimed) return 'Choose open ground inside a marked reserve or a cleared site.';
+  const boundary=campusBoundary(map);
+  const onCampus=ring.every(q=>inside(q,boundary))&&!boundary.some((a,i)=>ring.some((c,j)=>segmentsCross(a,boundary[(i+1)%boundary.length],c,ring[(j+1)%4])));
+  if(!onCampus&&!inReserve&&!reclaimed)return 'The entire building must fit on campus, in a reserve or on a cleared site.';
   const probes=[p,...ring,...ring.map((a,i)=>midpoint([a,ring[(i+1)%ring.length]]))];
   const intersects=other=>{
     const [x,z,right,base]=extent(other);
@@ -102,15 +125,15 @@ export function placement(map, height, buildings, type, p, cash) {
   if(buildings.some(a=>a.stage!=='demolished'&&intersects(a.ring))||map.buildings.some(a=>!cleared.has(a.id)&&intersects(a.ring))) return 'Another building occupies this land.';
   const ground=probes.map(q=>height(...q));
   if(Math.max(...ground)-Math.min(...ground)>4.5) return 'The ground is too steep for this building.';
-  let access=Infinity;
-  for(const road of map.roads.filter(r=>r.foot!=='no'&&!r.bridge)){
+  if(buildings.some(b=>b.stage!=='demolished'&&b.accessLink&&segmentsCrossBox(b.accessLink.road,b.accessLink.door,ring,inside)))return 'Keep the building access road clear.';
+  for(const road of [...map.roads,plannedWalkway]){
     for(let i=1;i<road.points.length;i++){
       const a=road.points[i-1], b=road.points[i];
       if(segmentsCrossBox(a,b,ring,inside)) return 'Keep the existing road or path clear.';
-      access=Math.min(access,distance(p,nearestOnSegment(p,a,b)));
+
     }
   }
-  if(access>125) return 'Move closer to an existing road or path.';
+  if(!accessLink(map,buildings,type,p))return 'No clear access route reaches this footprint.';
   if(cash<target.cost) return 'The university cannot afford this building.';
   return '';
 }
