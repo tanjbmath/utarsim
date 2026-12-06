@@ -1,19 +1,27 @@
 import { distance, nearestOnSegment, extent, inside } from './geography.js';
 import { plannedWalkway } from './campus.js';
 
-export function navigation(map) {
-  const graph=new Map(), segments=[];
+export function navigation(map,cycling=false) {
+  const graph=new Map(), segments=[], rideEdges=new Map();
   const node=(id,p)=>{
     if(!graph.has(id)) graph.set(id,{p,edges:[]});
     return graph.get(id);
   };
+  const cycleRoads=new Set(['cycleway','residential','service','unclassified','tertiary','tertiary_link','track']);
   for(const road of [...map.roads,plannedWalkway]) {
+    if(cycling&&road.type==='steps')continue;
+    const ride=cycling&&cycleRoads.has(road.type);
     if(road.foot==='no'||(['private','no'].includes(road.access)&&road.foot!=='yes')||['primary','primary_link'].includes(road.type)) continue;
     for(let i=1;i<road.nodes.length;i++){
       const a=road.nodes[i-1], b=road.nodes[i], p=road.points[i-1], q=road.points[i];
-      const cost=distance(p,q), bias=['footway','path','pedestrian','steps'].includes(road.type)?1:1.25;
+      const cost=distance(p,q), bias=ride?.36:['footway','path','pedestrian','steps'].includes(road.type)?1:1.25;
       if(cost===0) continue;
-      node(a,p).edges.push([b,cost*bias]);node(b,q).edges.push([a,cost*bias]);segments.push({a,b,p,q});
+      node(a,p).edges.push([b,cost*bias]);node(b,q).edges.push([a,cost*bias]);segments.push({a,b,p,q,ride});
+      if(ride){
+        if(!rideEdges.has(a))rideEdges.set(a,new Set());
+        if(!rideEdges.has(b))rideEdges.set(b,new Set());
+        rideEdges.get(a).add(b);rideEdges.get(b).add(a);
+      }
     }
   }
   const water=map.water.map(a=>({...a,box:extent(a.ring)}));
@@ -24,7 +32,7 @@ export function navigation(map) {
   const access=new Map();
   const projects=(object)=>{
     if(access.has(object.id))return access.get(object.id);
-    const max=110;
+    const max=125;
     const candidates=[];
     for(const s of segments){
       const q=nearestOnSegment(object.center,s.p,s.q);
@@ -91,22 +99,40 @@ export function navigation(map) {
     if(best===undefined){cached.set(key,null);return null;}
     const end=finish.get(best).p;
     const points=[end.door,end.projection];
+    const backwards=[false,end.ride];
     let id=best;
     for(;;){
       points.push(graph.get(id).p);
       if(!previous.has(id))break;
-      id=previous.get(id);
+      const prev=previous.get(id);backwards.push(rideEdges.get(id)?.has(prev)??false);
+      id=prev;
     }
     const start=starters.get(id);
     points.push(start.projection,start.door);
     points.reverse();
+    const rideable=backwards.concat([start.ride,false]).reverse();
     const length=[0];
     for(let i=1;i<points.length;i++)length.push(length.at(-1)+distance(points[i-1],points[i]));
     const result={points,length,metres:length.at(-1)};
+    if(cycling){
+      let bikeMetres=0;const effort=[0];
+      for(let i=1;i<length.length;i++){
+        const d=length[i]-length[i-1];
+        effort.push(effort.at(-1)+d*(rideable[i-1]?.36:1));
+        if(rideable[i-1])bikeMetres+=d;
+      }
+      Object.assign(result,{rideable,effort,bikeMetres});
+    }
     cached.set(key,result);
     return result;
   }
-  return {route, entrance:object=>projects(object)[0]?.door};
+  let bicycleNetwork;
+  return {route, entrance:object=>projects(object)[0]?.door,
+    bicycleRoute(from,to){
+      bicycleNetwork??=navigation(map,true);
+      return bicycleNetwork.route(from,to);
+    }
+  };
 }
 
 export function onRoute(route, progress) {

@@ -33,6 +33,8 @@ export const siteDefinitions = [
   ['villas','Villas reserve',101.13100,4.32644,160,145]
 ].map(([id,name,lon,lat,width,depth])=>({id,name,center:project(lon,lat),width,depth}));
 export const options = {
+  services:{name:'Student Commons',code:'NEW',width:32,depth:24,height:9,capacity:180,cost:315000,upkeep:190,days:4,description:'Dining and student support for 540 more enrolled students.'},
+  research:{name:'Research Institute',code:'NEW',width:39,depth:26,height:14,capacity:14,cost:490000,upkeep:330,days:6,description:'Fourteen research workstations for faculty with funded research time.'},
   housing:{name:'Student Residence',code:'NEW',width:34,depth:22,height:17,capacity:380,cost:420000,upkeep:220,days:5,description:'An additional residence for students who need accommodation.'},
   teaching:{name:'Teaching Centre',code:'NEW',width:43,depth:27,height:13,capacity:360,cost:550000,upkeep:285,days:6,description:'Additional teaching space for future intakes.'}
 };

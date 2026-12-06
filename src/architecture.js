@@ -1,19 +1,19 @@
 import { distance, extent, inside, midpoint, nearestOnSegment } from './geography.js';
 
 const styles = {
-  A:{wall:0xbabbbd,roof:0x7c9297,trim:0xe0e3df,glass:0x487d91,kind:'arc'},
-  B:{wall:0xcbd0c5,roof:0x818d86,trim:0xe4e9e1,glass:0x466671,kind:'fins'},
-  C:{wall:0xbac7af,roof:0x889d90,trim:0xc4d5bf,glass:0x497772,kind:'pavilion'},
-  D:{wall:0xc7c5b8,roof:0x687876,trim:0xe6e4d6,glass:0x526f76,panel:0xbc7542,kind:'lab'},
-  E:{wall:0xc2c8b9,roof:0x79887d,trim:0xe4e5d2,glass:0x4a6f75,panel:0x73915f,kind:'lab'},
-  F:{wall:0xd7d5c3,roof:0x87948b,trim:0xe7e5d6,glass:0x74958b,kind:'fins'},
+  A:{wall:0xbabbbd,roof:0xc17e59,trim:0xe0e3df,glass:0x487d91,kind:'arc'},
+  B:{wall:0xcbd0c5,roof:0x738f9a,trim:0xe4e9e1,glass:0x466671,kind:'fins'},
+  C:{wall:0xbac7af,roof:0xab7250,trim:0xc4d5bf,glass:0x497772,kind:'pavilion'},
+  D:{wall:0xc7c5b8,roof:0x688b8a,trim:0xe6e4d6,glass:0x526f76,panel:0xbc7542,kind:'lab'},
+  E:{wall:0xc2c8b9,roof:0xb67454,trim:0xe4e5d2,glass:0x4a6f75,panel:0x73915f,kind:'lab'},
+  F:{wall:0xd7d5c3,roof:0x728fa1,trim:0xe7e5d6,glass:0x74958b,kind:'fins'},
   G:{wall:0x8b9295,roof:0x677c7e,trim:0xe3d9c5,glass:0x477584,kind:'library'},
   H:{wall:0xbea88f,roof:0x8b7160,trim:0xe3ccb1,glass:0x47646b},
   I:{wall:0xbfc8c2,roof:0x80908b,trim:0xe1e5d9,glass:0x466673},
   J:{wall:0x9baaa6,roof:0x6f8383,trim:0xc6ceca,glass:0x3e595b,kind:'workshop'},
   J2:{wall:0xaab1a7,roof:0x687879,trim:0xc2cac1,glass:0x415d64,kind:'workshop'},
   K:{wall:0xd4c7a8,roof:0x83907c,trim:0xe3d9bc,glass:0x4c7371,kind:'pavilion'},
-  L:{wall:0xc2c9ba,roof:0x899082,trim:0xe2e9d6,glass:0x496e71,kind:'fins'},
+  L:{wall:0xc2c9ba,roof:0xb07158,trim:0xe2e9d6,glass:0x496e71,kind:'fins'},
   M:{wall:0xc6c9b5,roof:0x4a5c64,trim:0xd4d9c9,glass:0x416a74,panel:0x98564a,kind:'hall'},
   N:{wall:0xc0beb6,roof:0x87918d,trim:0xe9e4d9,glass:0x4b7478,panel:0x58788a,kind:'lab'},
   O:{wall:0xcfc4b1,roof:0x8a8278,trim:0xe8decd,glass:0x4f7077,kind:'fins'},
@@ -22,7 +22,7 @@ const styles = {
 };
 const housing={wall:0xe0bba0,roof:0xa66d57,trim:0xe6d5bc,glass:0x4c6670,kind:'housing'};
 const gate={wall:0xe0dac7,roof:0x586e68,trim:0xe2dccb,glass:0x52777b,kind:'gate'};
-export const architectureFor = item => styles[item.code] ?? (item.type==='housing'?housing:item.type==='gate'?gate:styles.B);
+export const architectureFor = item => styles[item.code] ?? (item.type==='housing'?housing:item.type==='gate'?gate:item.type==='research'?styles.N:item.type==='services'?styles.C:styles.B);
 export const upgradeFinish={wall:0xbfcfca,trim:0x88a69e,glass:0x41838c};
 export function buildingForm(item,level=item.level??1){
   const addedFloors=Math.max(0,level-1);
@@ -44,6 +44,11 @@ function edgesOf(ring){
 }
 const nearestEdge = (edges,p) => !p?null:edges.reduce((best,edge)=>
   !best||distance(p,nearestOnSegment(p,edge.a,edge.b))<distance(p,nearestOnSegment(p,best.a,best.b))?edge:best,null);
+export const entranceEdge=(item,door)=>nearestEdge(edgesOf(item.ring),door);
+export function podiumHeight(item,terrain,door){
+  const peak=Math.max(terrain(...item.center),...item.ring.map(p=>terrain(...p)));
+  return Math.max(terrain(...(door??item.center)),peak-Math.min(3.2,item.height*.26))+.24;
+}
 const warmGlass=[0x59747d,0x638690,0x476a75];
 
 export function exterior(item,base,h,door,terrain,{roofDetail=true}={}){
@@ -60,6 +65,15 @@ export function exterior(item,base,h,door,terrain,{roofDetail=true}={}){
   const floorHeights=[...Array(baseFloors).fill(existingHeight/baseFloors),...Array(addedFloors).fill((h-existingHeight)/Math.max(1,addedFloors))];
   for(const e of edges){
     if(e.length<1.7)continue;
+    const below=base-terrain(e.x,e.z);
+    if(below>2.8&&e.length>8){
+      const bays=Math.floor(e.length/6.4);
+      for(let k=0;k<bays;k++){
+        const u=(k+.5)*e.length/bays-e.length*.5;
+        at(e,u,.18,base-1.35,2.8,.86,.30,0x4f686e);
+        at(e,u,.43,base-1.88,3.1,.17,.70,trim);
+      }
+    }
     const libraryFront=item.code==='G'&&e.x<item.center[0]-8&&e.length>20;
     band(e,roofY-.25,openHall?.64:.54,trim,openHall?2.3:1.1);
     if(kind!=='gate'&&kind!=='sport')band(e,base+.43,.8,0xa8a999,.38);
@@ -69,6 +83,12 @@ export function exterior(item,base,h,door,terrain,{roofDetail=true}={}){
       for(const u of [-e.length*.47,e.length*.47]){
         at(e,u,1.24,base+h*.5,1.24,h+.48,2.85,trim);
       }
+    }
+    if(kind==='lab'&&e.length>18){
+      for(let u=-e.length/2+3.4;u<e.length/2-1;u+=8.2){
+        at(e,u,.87,base+h*.52,.38,h*.91,1.63,panel??trim);
+      }
+      for(let f=1;f<floorHeights.length;f++)at(e,0,1.12,base+f*existingHeight/baseFloors+.33,e.length,.19,2.20,trim);
     }
     const bays=Math.max(1,Math.round(e.length/(kind==='hall'?7.6:kind==='housing'?4.8:5.5)));
     const span=e.length/bays;
@@ -119,13 +139,27 @@ export function exterior(item,base,h,door,terrain,{roofDetail=true}={}){
       const u=entryU+sign*width*.42;
       at(e,u,canopy*.79,base+height*.5,.34,height,.42,trim);
     }
-    for(let i=0;i<3;i++){
-      const n=.8+i*.64, ground=terrain(...pos(n));
-      const top=Math.max(ground+.10,base+(2-i)*.11);
-      at(e,entryU,n,(top+ground)*.5,width+.38+i*.32,Math.max(.11,top-ground),.72,0xb9b7a6);
+    const grade=terrain(...pos(3)),difference=Math.max(.15,base-grade);
+    const steps=Math.min(18,Math.max(3,Math.ceil(difference/.18)));
+    for(let i=0;i<steps;i++){
+      const n=.62+i*.36,ground=terrain(...pos(n)),top=Math.max(ground+.09,base+.13-difference*i/steps);
+      at(e,entryU,n,(top+ground)*.5,width+.55,Math.max(.12,top-ground),.42,0xc6bdab);
+    }
+    if(kind!=='gate'&&width>5){
+      const total=steps*.36;
+      for(const sign of [-1,1]){
+        const u=entryU+sign*(width*.5+.25);
+        at(e,u,total*.47+.45,base+.37,.23,.77,total+.56,trim);
+      }
+      const panes=Math.max(2,Math.floor(width/1.9));
+      for(let i=0;i<panes;i++){
+        const u=entryU+((i+.5)/panes-.5)*(width*.71);
+        at(e,u,.91,base+height*.40,width*.70/panes-.09,height*.73,.09,0x507d84);
+      }
+      at(e,entryU,canopy*.50,base+height+.28,width+.84,.20,canopy,0x657c78);
     }
   }
-  if(roofDetail&&!['arc','hall','pavilion','gate','sport'].includes(kind)){
+  if(roofDetail&&roofFinish(item)!=='clay'&&!['arc','hall','pavilion','gate','sport'].includes(kind)){
     const [l,t,r,b]=extent(ring), [x,z]=item.center;
     const long=Math.max(r-l,b-t), narrow=Math.min(r-l,b-t);
     const size=Math.min(9,narrow*.15), yaw=edges.reduce((a,e)=>e.length>a.length?e:a,edges[0]).angle;
@@ -139,6 +173,10 @@ export function exterior(item,base,h,door,terrain,{roofDetail=true}={}){
     }
   }
   return parts;
+}
+
+export function roofFinish(item){
+  return item.type==='housing'||['A','C','E','H','K','L'].includes(item.code)||item.type==='services'&&item.code==='NEW'?'clay':'metal';
 }
 
 export function roofProfile(item){

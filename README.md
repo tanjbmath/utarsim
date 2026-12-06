@@ -2,15 +2,23 @@
 
 [Play UTARsim in your browser](https://tanjbmath.github.io/utarsim/)
 
-Start with an operating university on the mapped terrain of Kampar, Perak. Explore the academic loop, lakes, sports grounds, hospital and student accommodation districts. Inspect a building or a walking student by clicking on it.
+Run an operating university on the mapped terrain of Kampar, Perak. Welcome incoming students, balance the daily budget, fund faculty research and develop the campus. All population, financial and performance figures are fictional game values.
 
-The first intake starts on Day 13. Look at **Overview** to find the limiting resource, then use **Build → Teaching Centre → North campus reserve** to expand teaching capacity. Place the building where the preview turns green. Use **»** to fast-forward through construction and pause to inspect its stages. The dashboard updates the intake forecast and running costs when the building opens. Saves are stored in the browser.
+## Playing
 
-Left-drag or drag with one finger to move the map. Right-drag or use the rotate buttons to change the angle, and scroll or pinch to zoom. You can also drag on the minimap. **Places** opens the building directory and the maintenance, renovation, upgrade and demolition controls.
+- **Overview** shows teaching and hostel utilisation, staff morale, the next intake and daily cash flow. Click the cash-flow row to see tuition, accommodation income and itemised expenses.
+- **Build** offers teaching centres, residences, student commons and research institutes. Select a facility, jump to a reserve and inspect the full-size placement model and click a valid green footprint. Costs are charged immediately. Capacity and upkeep begin when construction finishes.
+- **Facilities** lets you find, maintain, renovate, upgrade or demolish a building. Upgrades temporarily close the facility, then add a visible storey, 18% capacity and 12% upkeep. Demolition frees the site after clearance.
+- **People** shows representative students, lecturers, administrators, service workers and visitors. Inspect or follow a traveller to see their name, activity, origin, destination and remaining travel time. The simulation reconstructs trips from the clock and operating facilities. Leased student bicycles use eligible streets and cycleways. Riders push bicycles along pedestrian links.
+- **Policies** controls tuition, aid, staff support, research time, bicycle leases and faculty recruitment. The **Academics** section lets you develop specialist programmes and phase them out while existing cohorts finish. **Outcomes** tracks research, graduates and institutional prestige.
 
-Open **People** to see representative students, lecturers, administrators, service workers and visitors on scheduled trips. At **1×**, walkers move at walking pace. **Find a walker** starts following a person, and **Play at 1×** resumes a paused trip. Selecting a coloured marker lets you inspect its route and choose **Follow walker**. Drag the map or select a faster clock setting to stop following. Active trips are reconstructed from the campus clock and available facilities when a save opens.
+Drag to pan, right-drag to rotate and scroll or pinch to zoom. The compass, zoom buttons, district selector and draggable regional map provide alternate controls. On small screens, use the minus button to collapse the management panel. Space pauses or resumes time. The fast-forward button runs at 720 simulated minutes per real second. Speed and campus progress are saved in this browser, including previous-version campus saves.
 
-Use **Upgrade** in a building’s inspector to add a visible upper level. The site shows scaffolding, the frame of the new level, and exterior finishing. When it reopens, the new level and its higher capacity stay with the building, including after a reload.
+## First intake
+
+The university starts with 2,470 students and RM 1.85 million. Day 13 is the first intake. A teaching centre can relieve the initial classroom shortage, but its opening can move the bottleneck to accommodation. Alternatively, keep a cash reserve and invest in staff support or targeted aid. Check projected enrolments and running costs before making a commitment.
+
+Tuition follows enrolled cohorts. Housing fees follow occupied beds. Daily welfare funding and teaching load gradually affect morale and retention. Research needs operating labs, funded faculty time and staff capacity. Publications, teaching, student experience, employability, external recognition and staff welfare contribute to long-term prestige. Specialist admissions use the same overall campus capacity as the general intake.
 
 ## Development
 

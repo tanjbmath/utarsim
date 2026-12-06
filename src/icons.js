@@ -1,0 +1,37 @@
+const paths={
+  layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',
+  overview:'<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>',
+  build:'<path d="M3 21h9m-6-1V5l4-2v18m-7-13 3-3h10l5 4H3Zm14 1v6m-2 0a2 2 0 1 0 4 0M6 10l4 3-4 3 4 3"/>',
+  places:'<path d="m2 10 10-6 10 6M5 11v8m5-8v8m4-8v8m5-8v8M3 21h18"/><circle cx="12" cy="8" r=".6"/>',
+  people:'<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2m0-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5"/>',
+  policy:'<path d="M4 6h7m4 0h5M4 12h2m4 0h10M4 18h9m4 0h3"/><circle cx="13" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="15" cy="18" r="2"/>',
+  cash:'<rect x="2.5" y="5" width="19" height="14" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.1M18 12h.1"/>',
+  cap:'<path d="m2 9 10-5 10 5-10 5L2 9Zm4 3v4q6 5 12 0v-4m4-3v7"/>',
+  smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14q4 5 8 0M8 9h.6m6.8 0h.6"/>',
+  star:'<path d="m12 2 3 6.4 7 .9-5.2 5 1.4 7-6.2-3.4-6.2 3.4 1.4-7L2 9.3l7-.9Z"/>',
+  save:'<path d="M4 3h13l4 4v13H3V3Zm3 0v6h9V3M7 20v-7h10v7"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.4 1.8q-2 1.1-2 3M12 17h.01"/>',
+  pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  moon:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',
+  chart:'<path d="M3 18 9 12l4 2 8-9m-6 0h6v6"/>',
+  activity:'<path d="M2 12h5l3-8 4 16 3-8h5"/>',
+  home:'<path d="m2 11 10-8 10 8m-17-2v12h14V9M9 21v-7h6v7"/>',
+  compass:'<path d="m16 7-3 7-6 3 3-7Z"/><circle cx="12" cy="12" r="9"/>',
+  map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-2v14m6-12v14"/>',
+  tag:'<path d="M3 4h9l9 9-8 8-10-10Z"/><circle cx="8" cy="8" r="1"/>',
+  left:'<path d="M4 10h10a6 6 0 0 1 0 12M4 10l5-5m-5 5 5 5" transform="translate(0 -2)"/>',
+  right:'<path d="M20 10H10a6 6 0 0 0 0 12m10-12-5-5m5 5-5 5" transform="translate(0 -2)"/>',
+  arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>', down:'<path d="m6 9 6 6 6-6"/>',
+  plus:'<path d="M12 5v14m-7-7h14"/>', minus:'<path d="M5 12h14"/>',
+  pause:'<path d="M8 5v14m8-14v14" stroke-width="4"/>', play:'<path d="m7 4 13 8-13 8Z" fill="currentColor" stroke="none"/>',
+  fast:'<path d="m3 5 8 7-8 7Zm10 0 8 7-8 7Z" fill="currentColor" stroke="none"/>',
+  cursor:'<path d="m4 3 5 17 3-7 7-3Z"/>', bed:'<path d="M3 5v15m0-5h18m0 5v-9H4m11-1V7h5v4"/><circle cx="8" cy="8" r="2"/>',
+  flag:'<path d="M5 21V4q3-2 7 0t7 0v10q-3 2-7 0t-7 0"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  atom:'<ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-40 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(40 12 12)"/><circle cx="12" cy="12" r="1"/>'
+};
+export function icon(name,size=20){
+  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]??'')+'</svg>';
+}
