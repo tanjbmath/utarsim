@@ -1,5 +1,28 @@
 # UTAR Simulation Game: Project Rules
 
+## Mandatory reference-first asset and animation standard (JB, 2026-12-28)
+
+Applies to every agent (including Codex Visual Agent, Milady, Asset, Gameplay and Performance agents) whenever creating or revising visual assets, 2D sprites/sprite sheets, 3D models/rigs, UI motion, character animation or VFX. This is a quality requirement for requested visual work, not permission to redesign existing functional architecture.
+
+**Reference first, generate second.** Before generating or drawing anything, inspect the current project's approved art and animation contracts, then study at least two relevant high-quality examples from other games, animation demonstrations, or reputable asset libraries. Record source URLs, the specific qualities to learn (silhouette, pose, material, perspective, timing, easing, spacing, impacts, follow-through, readability), and the intended original adaptation. Prefer reusable existing project assets and suitable commercially cleared asset packs when appropriate. Verify licence, attribution and redistribution terms before importing/reusing anything; retain source and licence records. A visual reference is not permission to extract/copy proprietary characters, sprites, frames, textures, code or animations. Use original designs and independently authored motion. Do not substitute a reference screenshot or a generated concept for usable in-game assets.
+
+**Apply the 12 principles of animation** (Frank Thomas and Ollie Johnston, *Disney Animation: The Illusion of Life*, 1981). Use all relevant principles as a production and review checklist, deliberately documenting any that do not fit a specific asset:
+
+1. **Squash and stretch** — communicate force, flexibility and weight while preserving apparent volume; keep rigid materials appropriately rigid.
+2. **Anticipation** — prepare the audience for an action with a readable wind-up or cue.
+3. **Staging** — use clear silhouette, framing, lighting and priority so the intended action stands out at gameplay scale.
+4. **Straight-ahead action and pose-to-pose** — establish key poses and timing first for controlled actions; use flowing sequential motion for organic effects where suitable.
+5. **Follow-through and overlapping action** — let hair, clothing, accessories and debris settle naturally at different times after the main action.
+6. **Slow in and slow out** — vary frame spacing or easing to avoid mechanically uniform movement; use deliberate sharp impact timing where appropriate.
+7. **Arcs** — use convincing curved paths for organic motion, swings and jumps; preserve intentionally straight trajectories.
+8. **Secondary action** — add supporting gestures and movement that reinforce personality without distracting from the main action.
+9. **Timing** — choose duration, holds, spacing and rhythm to convey mass, speed, intent and impact; synchronize relevant sound and gameplay events.
+10. **Exaggeration** — emphasize poses, reactions and effects for the intended style while retaining clear, consistent action and physical logic.
+11. **Solid drawing** — maintain convincing volume, balance, perspective, proportions and consistent model sheets; align sprites with the game's camera and ground contact.
+12. **Appeal** — give characters and objects readable, expressive and distinctive shapes, personality and cohesive visual design.
+
+**Production and QA:** Plan key poses (idle, anticipation, action, impact, recovery, and loop/transition as applicable), frame spacing, pivots, directions and effects before generation. Keep identity, scale, camera angle, ground contact, transparency, atlas layout and animation event alignment consistent. For static assets apply relevant design principles, particularly staging, solid drawing, silhouette and appeal. Review full-speed and frame-by-frame, at the actual game camera and mobile size; check smoothness, readability, interaction timing, clipping, texture/geometry budget and worst-case frame time. Use matched actual in-game previews before/after when revising existing visuals. Prefer efficient sprite atlases, shared assets, pooled effects and measured mobile performance rather than excessive frames or effects. Preserve gameplay, save data, controls, event semantics and other existing architecture unless JB explicitly asks to change them. Keep this rule in project handoffs and any corresponding asset-production instructions.
+
 ## Scope and working instructions
 
 - These rules apply throughout this repository. Read this file before planning or changing the game, and read any applicable instructions in subdirectories.
