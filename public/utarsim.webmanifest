@@ -1,0 +1,31 @@
+{
+  "id": "./",
+  "name": "UTARsim · Kampar Campus",
+  "short_name": "UTARsim",
+  "description": "Build and manage a living university on the mapped terrain of Kampar, Malaysia.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#182523",
+  "theme_color": "#182523",
+  "icons": [
+    {
+      "src": "./icons/utarsim-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/utarsim-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/utarsim-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#182523">
   <meta name="description" content="Build and manage a living university on the mapped terrain of Kampar, Malaysia.">
-  <link rel="icon" href="data:,">
+  <meta name="application-name" content="UTARsim">
+  <link rel="manifest" href="./utarsim.webmanifest">
+  <link rel="icon" type="image/png" href="./icons/utarsim-192.png">
+  <link rel="apple-touch-icon" href="./icons/utarsim-180.png">
   <title>UTARsim · Kampar Campus</title>
 </head>
 <body>
@@ -15,10 +18,10 @@
   <header class="top">
     <div class="brand"><span class="brand-icon" data-icon="layers"></span><div><strong>UTAR<span>sim</span></strong><small>UNIVERSITY SIMULATOR</small></div></div>
     <div id="metrics" class="metrics" aria-label="Campus performance"></div>
-    <div class="top-actions"><button id="save" aria-label="Save game" title="Save game"><i data-icon="save"></i><span>Save game</span></button><button id="help" aria-label="Game help" title="Game help" data-icon="help"></button></div>
+    <div class="top-actions"><button id="save" aria-label="Save game" title="Save game"><i data-icon="save"></i><span>Save game</span></button><button type="button" class="install-desktop" data-install-app aria-label="Install app" title="Install app"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Install app</span></button><button id="help" aria-label="Game help" title="Game help" data-icon="help"></button></div>
   </header>
   <aside id="panel" class="panel" aria-label="Campus management">
-    <div class="panel-head"><div><i id="view-icon"></i><strong id="view-name">Campus overview</strong></div><button id="fold" aria-label="Collapse panel" title="Collapse panel" data-icon="minus"></button></div>
+    <div class="panel-head"><div><i id="view-icon"></i><strong id="view-name">Campus overview</strong></div><button type="button" class="install-mobile" data-install-app aria-label="Install app" title="Install app"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Install app</span></button><button id="fold" aria-label="Collapse panel" title="Collapse panel" data-icon="minus"></button></div>
     <div id="content"></div>
   </aside>
   <section class="time-card" aria-label="Simulation clock">
@@ -43,7 +46,7 @@
   <div class="footer-left"><div class="map-help"><i data-icon="cursor"></i>Drag to pan <b>·</b> Scroll to zoom</div><div class="credits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span>·</span><button id="credits">Credits</button></div></div>
   <div id="placement-hint" hidden></div><div id="toast" role="status"></div>
   <div id="loading" role="status"><div class="loader"></div><strong>Opening Kampar Campus</strong><span>Preparing the university…</span></div>
-  <dialog id="dialog"></dialog>
+  <dialog id="dialog" data-install-host="true"></dialog>
 </main>
 <script type="module" src="/src/main.js"></script>
 </body>

@@ -1,3 +1,4 @@
+import './install-app.js';
 import './style.css';
 import { launchProgramme, programmes, readiness, teachOut } from './programmes.js';
 import { icon } from './icons.js';
