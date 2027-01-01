@@ -6,7 +6,9 @@ const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path,root));
 test('install manifest preserves the repository-relative app identity and valid icon sizes', () => {
   const manifest = JSON.parse(read('public/utarsim.webmanifest'));
-  assert.equal(manifest.id,'./');
+  assert.equal(manifest.id,'/utarsim/');
+  const page='https://tanjbmath.github.io/utarsim/';
+  assert.equal(new URL(manifest.id,new URL(page).origin).href,page);
   assert.equal(manifest.start_url,'./');
   assert.equal(manifest.scope,'./');
   assert.equal(manifest.display,'standalone');
