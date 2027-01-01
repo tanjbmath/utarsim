@@ -1,5 +1,7 @@
 # UTAR Simulation Game: Project Rules
 
+**Mandatory first step:** Before planning or executing any task in this repo, read the shared handoff [tanjbmath/tanjb AGENTS.md](https://github.com/tanjbmath/tanjb/blob/main/AGENTS.md), then its mandatory links routing table and the matching links/*.md category file(s). Cite what applied in your plan/handoff.
+
 ## Mandatory reference-first asset and animation standard (JB, 2026-12-28)
 
 Applies to every agent (including Codex Visual Agent, Milady, Asset, Gameplay and Performance agents) whenever creating or revising visual assets, 2D sprites/sprite sheets, 3D models/rigs, UI motion, character animation or VFX. This is a quality requirement for requested visual work, not permission to redesign existing functional architecture.
